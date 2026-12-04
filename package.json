@@ -11,7 +11,7 @@
   },
   "files": [
     "server.js",
-    "index.html"
+    "app.html"
   ],
   "engines": {
     "node": ">=18"
