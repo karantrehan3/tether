@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LAN Chat</title>
+<style>
+  :root { --bg:#f4f1ea; --ink:#1d1b18; --muted:#8a8378; --me:#1d1b18; --them:#fff; --accent:#d9480f; }
+  * { box-sizing: border-box; }
+  body { margin:0; height:100dvh; display:flex; flex-direction:column; background:var(--bg); color:var(--ink);
+         font: 15px/1.45 ui-sans-serif, -apple-system, "Segoe UI", sans-serif; }
+  header { padding:.7rem 1rem; display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid var(--ink); }
+  header h1 { margin:0; font:700 1.05rem ui-monospace, Menlo, Consolas, monospace; letter-spacing:.05em; }
+  header button { background:none; border:none; color:var(--muted); cursor:pointer; font:inherit; }
+  #status { width:.55rem; height:.55rem; border-radius:50%; background:#c92a2a; display:inline-block; margin-right:.4rem; }
+  #status.on { background:#2b8a3e; }
+  main { flex:1; overflow-y:auto; padding:1rem; display:flex; flex-direction:column; gap:.6rem; }
+  .msg { max-width:min(80%, 46rem); padding:.55rem .8rem; border:1.5px solid var(--ink); border-radius:.6rem; background:var(--them); position:relative; }
+  .msg.me { align-self:flex-end; background:var(--me); color:var(--bg); }
+  .meta { font:.72rem ui-monospace, Menlo, monospace; color:var(--muted); margin-bottom:.2rem; display:flex; gap:.6rem; }
+  .text { white-space:pre-wrap; word-break:break-word; font-family: ui-monospace, Menlo, Consolas, monospace; font-size:.88rem; }
+  .copy { margin-left:auto; background:none; border:none; color:var(--accent); cursor:pointer; font:inherit; padding:0; }
+  .copy:hover { text-decoration:underline; }
+  form { display:flex; gap:.5rem; padding:.7rem; border-top:2px solid var(--ink); }
+  textarea { flex:1; resize:none; height:3.2rem; padding:.5rem .7rem; border:1.5px solid var(--ink); border-radius:.5rem;
+             font: .9rem ui-monospace, Menlo, Consolas, monospace; background:#fff; }
+  textarea:focus, button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  form button { padding:0 1.2rem; border:1.5px solid var(--ink); border-radius:.5rem; background:var(--accent); color:#fff; font-weight:700; cursor:pointer; }
+  form button:active { transform:translateY(1px); }
+</style>
+</head>
+<body>
+<header>
+  <h1><span id="status"></span>LAN CHAT</h1>
+  <button id="rename" type="button"></button>
+</header>
+<main id="log" aria-live="polite"></main>
+<form id="form">
+  <textarea id="input" placeholder="Type or paste… (Enter to send, Shift+Enter for newline)" aria-label="Message"></textarea>
+  <button type="submit">Send</button>
+</form>
+<script>
+  const log = document.getElementById('log');
+  const input = document.getElementById('input');
+  const status = document.getElementById('status');
+  const renameBtn = document.getElementById('rename');
+
+  const askName = () => (prompt('Your name for this device:', localStorage.name || '') || '').trim() || 'anon';
+  let name = localStorage.name || askName();
+  localStorage.name = name;
+  renameBtn.textContent = 'you: ' + name + ' ✎';
+  renameBtn.onclick = () => { name = askName(); localStorage.name = name; renameBtn.textContent = 'you: ' + name + ' ✎'; };
+
+  const seen = new Set();
+  const render = (m) => {
+    if (seen.has(m.id)) return;
+    seen.add(m.id);
+    const el = document.createElement('div');
+    el.className = 'msg' + (m.name === name ? ' me' : '');
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    meta.textContent = m.name + ' · ' + new Date(m.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const copy = document.createElement('button');
+    copy.className = 'copy';
+    copy.textContent = 'copy';
+    copy.onclick = () => copyText(m.text, copy);
+    meta.appendChild(copy);
+    const text = document.createElement('div');
+    text.className = 'text';
+    text.textContent = m.text;
+    el.append(meta, text);
+    const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
+    log.appendChild(el);
+    if (atBottom || m.name === name) log.scrollTop = log.scrollHeight;
+  };
+
+  // navigator.clipboard needs HTTPS off localhost, so fall back to execCommand
+  const copyText = (t, btn) => {
+    const ok = () => { btn.textContent = 'copied'; setTimeout(() => (btn.textContent = 'copy'), 1200); };
+    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(t).then(ok);
+    const ta = document.createElement('textarea');
+    ta.value = t; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); ta.remove(); ok();
+  };
+
+  const es = new EventSource('/events');
+  es.onopen = () => status.classList.add('on');
+  es.onerror = () => status.classList.remove('on');
+  es.onmessage = (e) => render(JSON.parse(e.data));
+
+  const send = async () => {
+    const text = input.value;
+    if (!text.trim()) return;
+    input.value = '';
+    const r = await fetch('/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, text }) })
+      .catch(() => null);
+    if (!r || !r.ok) { input.value = text; alert('Send failed — is the server running?'); }
+  };
+  document.getElementById('form').onsubmit = (e) => { e.preventDefault(); send(); };
+  input.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } };
+  input.focus();
+</script>
+</body>
+</html>
