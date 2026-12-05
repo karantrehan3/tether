@@ -46,7 +46,6 @@ const copyText = (t, btn) => {
   ok();
 };
 
-const seen = new Set();
 let last = null;
 const KB = 1024;
 const formatSize = (b) => {
@@ -97,46 +96,113 @@ const buildFile = (f, mine) => {
   return wrap;
 };
 
-const buildBubble = (m) => {
-  const bubble = document.createElement("div");
-  bubble.title = new Date(m.at).toLocaleString();
-  if (m.file) {
-    bubble.className = "bubble";
-    bubble.appendChild(buildFile(m.file, m.name === name));
-    return bubble;
-  }
-  if (isEmojiOnly(m.text)) {
-    bubble.className = "bubble emoji";
-    bubble.textContent = m.text.trim();
-    return bubble;
-  }
-  bubble.className = "bubble";
-  const body = document.createElement("div");
-  body.className = "md";
-  body.innerHTML = renderMarkdown(m.text);
+const postJson = (url, body) =>
+  fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  }).catch(() => null);
+
+const actionButton = (label, onClick) => {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "copy";
+  b.textContent = label;
+  b.onclick = () => onClick(b);
+  return b;
+};
+
+const fillBody = (body, text) => {
+  body.innerHTML = renderMarkdown(text);
   body
     .querySelectorAll(".code .copy")
     .forEach(
       (b) => (b.onclick = () => copyText(b.closest(".code").querySelector("pre").textContent, b))
     );
-  const raw = document.createElement("button");
-  raw.type = "button";
-  raw.className = "copy raw";
-  raw.textContent = "copy";
-  raw.onclick = () => copyText(m.text, raw);
-  bubble.append(raw, body);
+};
+
+const startEdit = (row, m) => {
+  const body = row.querySelector(".md");
+  if (!body || row.classList.contains("editing")) return;
+  row.classList.add("editing");
+  const box = document.createElement("textarea");
+  box.className = "edit-box";
+  box.value = m.text;
+  const hint = document.createElement("div");
+  hint.className = "edit-hint";
+  hint.textContent = "Enter to save \u{00B7} Esc to cancel";
+  const stop = () => {
+    row.classList.remove("editing");
+    box.remove();
+    hint.remove();
+    body.hidden = false;
+  };
+  box.onkeydown = async (e) => {
+    if (e.key === "Escape") return stop();
+    if (e.key !== "Enter" || e.shiftKey) return;
+    e.preventDefault();
+    if (!box.value.trim() || box.value === m.text) return stop();
+    const r = await postJson("/edit", { id: m.id, text: box.value });
+    if (!r || !r.ok) return alert("Could not edit the message.");
+    stop();
+  };
+  body.hidden = true;
+  body.after(box, hint);
+  box.focus();
+};
+
+const deleteMessage = async (m) => {
+  if (!confirm("Delete this message for everyone?")) return;
+  const r = await postJson("/delete", { id: m.id });
+  if (!r || !r.ok) alert("Could not delete the message.");
+};
+
+const buildActions = (m) => {
+  const bar = document.createElement("div");
+  bar.className = "actions";
+  if (!m.file) bar.append(actionButton("copy", (b) => copyText(m.current, b)));
+  if (m.mine && !m.file && !isEmojiOnly(m.text))
+    bar.append(actionButton("edit", () => startEdit(bar.closest(".row"), m)));
+  if (m.mine) bar.append(actionButton("delete", () => deleteMessage(m)));
+  return bar;
+};
+
+const buildBubble = (m) => {
+  const bubble = document.createElement("div");
+  bubble.title = new Date(m.at).toLocaleString();
+  if (m.file) {
+    bubble.className = "bubble";
+    bubble.appendChild(buildFile(m.file, m.mine));
+  } else if (isEmojiOnly(m.text)) {
+    bubble.className = "bubble emoji";
+    bubble.textContent = m.text.trim();
+  } else {
+    bubble.className = "bubble";
+    const body = document.createElement("div");
+    body.className = "md";
+    fillBody(body, m.text);
+    bubble.appendChild(body);
+  }
+  bubble.prepend(buildActions(m));
   return bubble;
 };
 
+const metaText = (m) =>
+  " \u{00B7} " +
+  new Date(m.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) +
+  (m.editedAt ? " \u{00B7} edited" : "");
+
+const byId = new Map(); // message id -> { row, m }
+
 const render = (m) => {
-  if (seen.has(m.id)) return;
-  seen.add(m.id);
-  const mine = m.name === name;
+  if (byId.has(m.id)) return;
+  const msg = { ...m, current: m.text };
   const cont = last && last.name === m.name && m.at - last.at < GROUP_MS;
   last = m;
 
   const row = document.createElement("div");
-  row.className = "row" + (mine ? " me" : "") + (cont ? " cont" : "");
+  row.className = "row" + (m.mine ? " me" : "") + (cont ? " cont" : "");
+  row.dataset.name = m.name;
   row.style.setProperty("--h", hue(m.name));
   const avatar = document.createElement("div");
   avatar.className = "avatar";
@@ -147,31 +213,80 @@ const render = (m) => {
   meta.className = "meta";
   const who = document.createElement("b");
   who.textContent = m.name;
-  meta.append(
-    who,
-    " \u{00B7} " + new Date(m.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-  );
-  stack.append(meta, buildBubble(m));
+  const when = document.createElement("span");
+  when.textContent = metaText(m);
+  meta.append(who, when);
+  stack.append(meta, buildBubble(msg));
   row.append(avatar, stack);
+  byId.set(m.id, { row, m: msg });
 
   const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
   log.appendChild(row);
-  if (atBottom || mine) log.scrollTop = log.scrollHeight;
+  if (atBottom || m.mine) log.scrollTop = log.scrollHeight;
 };
 
-const es = new EventSource("/events");
-es.onopen = () => status.classList.add("on");
-es.onerror = () => status.classList.remove("on");
-es.onmessage = (e) => render(JSON.parse(e.data));
-es.addEventListener("hello", (e) => {
-  clientId = JSON.parse(e.data).clientId;
-  myFiles.clear(); // a reconnect gets a new identity, so old offers are gone server-side
-});
-es.addEventListener("pull", (e) => {
-  const { fileId, transferId } = JSON.parse(e.data);
-  pushFile(fileId, transferId);
-});
-es.addEventListener("gone", (e) => markOffline(JSON.parse(e.data).ids));
+const applyEdit = ({ id, text, editedAt }) => {
+  const entry = byId.get(id);
+  if (!entry) return;
+  entry.m.text = text;
+  entry.m.current = text;
+  entry.m.editedAt = editedAt;
+  const body = entry.row.querySelector(".md");
+  if (body) fillBody(body, text);
+  entry.row.querySelector(".meta span").textContent = metaText(entry.m);
+};
+
+const applyDelete = ({ id }) => {
+  const entry = byId.get(id);
+  if (!entry) return;
+  const next = entry.row.nextElementSibling;
+  const prev = entry.row.previousElementSibling;
+  // Keep the sender's name and avatar visible on the message that now starts their group.
+  if (next && next.classList.contains("cont") && (!prev || prev.dataset.name !== next.dataset.name))
+    next.classList.remove("cont");
+  entry.row.remove();
+  byId.delete(id);
+};
+
+const resetLog = () => {
+  log.replaceChildren();
+  byId.clear();
+  last = null;
+};
+
+const reconnectBtn = document.getElementById("reconnect");
+let es = null;
+const setOnline = (on) => {
+  status.classList.toggle("on", on);
+  reconnectBtn.hidden = on;
+};
+
+// The session cookie survives reloads, so the server still knows which messages are ours.
+const connect = () => {
+  if (es) es.close();
+  es = new EventSource("/events");
+  es.onopen = () => setOnline(true);
+  es.onerror = async () => {
+    setOnline(false);
+    if (es.readyState !== EventSource.CLOSED) return;
+    const probe = await fetch("/main.js", { method: "HEAD" }).catch(() => null);
+    if (probe && probe.status === 401) location.reload(); // session gone: show the login page
+  };
+  es.onmessage = (e) => render(JSON.parse(e.data));
+  es.addEventListener("hello", (e) => {
+    clientId = JSON.parse(e.data).clientId;
+    myFiles.clear(); // a new connection is a new identity for file offers
+    resetLog(); // the server replays the full current history next
+  });
+  es.addEventListener("pull", (e) => {
+    const { fileId, transferId } = JSON.parse(e.data);
+    pushFile(fileId, transferId);
+  });
+  es.addEventListener("gone", (e) => markOffline(JSON.parse(e.data).ids));
+  es.addEventListener("edit", (e) => applyEdit(JSON.parse(e.data)));
+  es.addEventListener("delete", (e) => applyDelete(JSON.parse(e.data)));
+};
+reconnectBtn.onclick = connect;
 
 const send = async () => {
   const text = input.value;
@@ -282,4 +397,5 @@ input.onkeydown = (e) => {
     send();
   }
 };
+connect();
 input.focus();

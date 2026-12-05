@@ -162,15 +162,63 @@ const handleSend = async (req, res, ip) => {
   const { name, text } = JSON.parse(await readBody(req));
   if (typeof text !== "string" || !text.trim() || text.length > MAX_TEXT)
     return send(res, 400, "bad message");
-  broadcast({ id: nextId++, name: String(name || "anon").slice(0, 40), text, at: Date.now() });
+  broadcast({
+    owner: sessionOf(req),
+    id: nextId++,
+    name: String(name || "anon").slice(0, 40),
+    text,
+    at: Date.now(),
+  });
   send(res, 204);
 };
+
+// Messages remember the session that wrote them; that id never leaves the server.
+const view = (m, session) => {
+  const { owner, ...pub } = withOnline(m);
+  return { ...pub, mine: owner === session };
+};
+const sendAll = (event, data) => clientsById.forEach(({ res }) => sendEvent(res, event, data));
 
 const broadcast = (msg) => {
   messages.push(msg);
   if (messages.length > MAX_MESSAGES) messages.shift();
-  const data = "data: " + JSON.stringify(msg) + "\n\n";
-  clients.forEach((c) => c.write(data));
+  clientsById.forEach(({ res, session }) =>
+    res.write("data: " + JSON.stringify(view(msg, session)) + "\n\n")
+  );
+};
+
+const readJson = async (req) => {
+  if (!(req.headers["content-type"] || "").startsWith("application/json")) throw new Error("415");
+  return JSON.parse(await readBody(req));
+};
+
+const ownMessage = (req, id) => {
+  const msg = messages.find((m) => m.id === id);
+  return msg && msg.owner === sessionOf(req) ? msg : null;
+};
+
+const handleEdit = async (req, res, ip) => {
+  if (limited("send:" + ip, SEND_LIMIT)) return send(res, 429, "slow down");
+  const { id, text } = await readJson(req);
+  if (typeof text !== "string" || !text.trim() || text.length > MAX_TEXT)
+    return send(res, 400, "bad message");
+  const msg = ownMessage(req, id);
+  if (!msg || msg.file) return send(res, 403, "not your message");
+  const edited = { ...msg, text, editedAt: Date.now() };
+  messages[messages.indexOf(msg)] = edited;
+  sendAll("edit", { id, text, editedAt: edited.editedAt });
+  send(res, 204);
+};
+
+const handleDelete = async (req, res, ip) => {
+  if (limited("send:" + ip, SEND_LIMIT)) return send(res, 429, "slow down");
+  const { id } = await readJson(req);
+  const msg = ownMessage(req, id);
+  if (!msg) return send(res, 403, "not your message");
+  messages.splice(messages.indexOf(msg), 1);
+  if (msg.file) offers.delete(msg.file.id);
+  sendAll("delete", { id });
+  send(res, 204);
 };
 
 const cleanName = (raw) => {
@@ -223,6 +271,7 @@ const handleOffer = async (req, res, ip) => {
   };
   offers.set(meta.id, { meta, owner: clientId });
   broadcast({
+    owner: sessionOf(req),
     id: nextId++,
     name: String(name || "anon").slice(0, 40),
     text: "",
@@ -287,7 +336,8 @@ const handleEvents = (req, res) => {
   const clientId = newId();
   clientsById.set(clientId, { res, session: sessionOf(req) });
   sendEvent(res, "hello", { clientId });
-  messages.forEach((m) => res.write("data: " + JSON.stringify(withOnline(m)) + "\n\n"));
+  const session = sessionOf(req);
+  messages.forEach((m) => res.write("data: " + JSON.stringify(view(m, session)) + "\n\n"));
   clients.add(res);
   const ping = setInterval(() => res.write(": ping\n\n"), 25_000);
   req.on("close", () => {
@@ -327,6 +377,8 @@ const route = async (req, res) => {
   if (req.method === "GET" && url.pathname === "/events") return handleEvents(req, res);
   if (req.method === "POST" && url.pathname === "/send") return handleSend(req, res, ip);
   if (req.method === "POST" && url.pathname === "/offer") return handleOffer(req, res, ip);
+  if (req.method === "POST" && url.pathname === "/edit") return handleEdit(req, res, ip);
+  if (req.method === "POST" && url.pathname === "/delete") return handleDelete(req, res, ip);
   const pushMatch = url.pathname.match(/^\/push\/([a-f0-9]{32})$/);
   if (req.method === "POST" && pushMatch) return handlePush(req, res, pushMatch[1]);
   const fileMatch = url.pathname.match(/^\/files\/([a-f0-9]{32})$/);

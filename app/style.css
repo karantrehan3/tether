@@ -151,16 +151,47 @@ main {
   line-height: 1.1;
   padding: 0;
 }
-.bubble .raw {
+.actions {
   position: absolute;
-  top: -0.7rem;
+  top: -0.75rem;
   right: 0.5rem;
+  display: flex;
+  gap: 0.3rem;
   opacity: 0;
   transition: opacity 0.15s;
 }
-.bubble:hover .raw,
-.bubble:focus-within .raw {
+.bubble:hover .actions,
+.bubble:focus-within .actions {
   opacity: 1;
+}
+.bubble.emoji .actions {
+  top: -1rem;
+}
+.edit-box {
+  width: min(40rem, 70vw);
+  min-height: 4rem;
+  padding: 0.4rem 0.5rem;
+  border: 1.5px solid var(--edge);
+  border-radius: 0.4rem;
+  font: 0.88rem var(--mono);
+  background: #fff;
+}
+.edit-hint {
+  font: 0.68rem var(--mono);
+  color: var(--muted);
+  margin-top: 0.2rem;
+}
+.header-actions {
+  display: flex;
+  gap: 0.8rem;
+  align-items: center;
+}
+#reconnect {
+  color: #fff;
+  background: #c92a2a;
+  border-radius: 0.4rem;
+  padding: 0.2rem 0.6rem;
+  font-weight: 700;
 }
 
 .md {
