@@ -660,6 +660,41 @@
         font-size: 22px;
         color: rgba(244, 241, 234, 0.7);
       }
+      .track {
+        position: absolute;
+        top: 96px;
+        right: 88px;
+        display: flex;
+        gap: 8px;
+      }
+      .track b {
+        display: grid;
+        place-items: center;
+        width: 46px;
+        height: 46px;
+        border: 3px solid currentColor;
+        border-radius: 12px;
+        font: 800 22px var(--mono);
+        opacity: 0.35;
+      }
+      .track b.on {
+        opacity: 1;
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--ink);
+      }
+      .next {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        color: var(--accent);
+      }
+      .light .next {
+        color: #c2410c;
+      }
+      .hot .next {
+        color: var(--ink);
+      }
     </style>
   </head>
   <body>
@@ -670,7 +705,7 @@
     </nav>
 
     <section class="slide" aria-label="Slide 1">
-      <p class="kicker">Open source · MIT</p>
+      <p class="kicker">A small build story</p>
       <pre class="logo" aria-label="TETHER">
 ████████╗███████╗████████╗██╗  ██╗███████╗██████╗ 
 ╚══██╔══╝██╔════╝╚══██╔══╝██║  ██║██╔════╝██╔══██╗
@@ -678,21 +713,16 @@
    ██║   ██╔══╝     ██║   ██╔══██║██╔══╝  ██╔══██╗
    ██║   ███████╗   ██║   ██║  ██║███████╗██║  ██║
    ╚═╝   ╚══════╝   ╚═╝   ╚═╝  ╚═╝╚══════╝╚═╝  ╚═╝</pre>
-      <h1>Stop sending files <em>to yourself.</em></h1>
+      <h1>I just wanted one file <em>on my laptop.</em></h1>
       <p class="lede">
-        Run one command on a laptop. Every phone and computer on the same Wi&#8209;Fi can pass
-        links, notes, photos and files of any size to each other. No accounts, no cables.
+        It was on my phone. The laptop was a metre away. Getting it across took far longer than it
+        should have, so I built a small app to do just that.
       </p>
       <div class="detour" aria-label="Before and after">
         <div class="route old">
           <span>Phone</span><i>→</i><span>email to self</span><i>→</i><span>Laptop</span>
         </div>
         <div class="route new"><span>Phone</span><i>→</i><span>Laptop</span><b>with Tether</b></div>
-      </div>
-      <div class="chips">
-        <span class="chip">No internet needed</span>
-        <span class="chip">Any OS, any browser</span>
-        <span class="chip">Zero dependencies</span>
       </div>
       <div class="swipe">
         Swipe
@@ -710,14 +740,16 @@
         </svg>
       </div>
       <footer class="foot">
-        <span class="brand"><span class="mark">T</span>TETHER</span
-        ><span class="page">01 / 09</span>
+        <span class="next">Here’s how it went →</span><span class="page">01 / 09</span>
       </footer>
     </section>
 
     <section class="slide light" aria-label="Slide 2">
-      <p class="kicker">The problem</p>
-      <h2>The laptop is a metre away. <em>The file goes around the world.</em></h2>
+      <div class="track" aria-label="Situation, Task, Action, Result">
+        <b class="on">S</b><b>T</b><b>A</b><b>R</b>
+      </div>
+      <p class="kicker">S · Situation</p>
+      <h2>The laptop was a metre away. <em>The file went around the world.</em></h2>
       <div class="struck">
         <div><b>WhatsApp it to yourself</b><span>a server abroad</span></div>
         <div><b>Email it to yourself</b><span>an inbox you didn't need</span></div>
@@ -725,16 +757,48 @@
         <div><b>Swap numbers to share a link</b><span>in a room full of strangers</span></div>
         <div><b>Upload, then download</b><span>size limits, slow Wi-Fi</span></div>
       </div>
-      <p class="punch">Everyone is on the same Wi&#8209;Fi. <em>That should be enough.</em></p>
+      <p class="punch">Both were on the same Wi&#8209;Fi. <em>That should have been enough.</em></p>
       <footer class="foot">
-        <span class="brand"><span class="mark">T</span>TETHER</span
-        ><span class="page">02 / 09</span>
+        <span class="next">So I set myself one small job →</span><span class="page">02 / 09</span>
       </footer>
     </section>
 
     <section class="slide" aria-label="Slide 3">
-      <p class="kicker">The idea</p>
-      <h2>One command. <em>Every device in the room.</em></h2>
+      <div class="track" aria-label="Situation, Task, Action, Result">
+        <b>S</b><b class="on">T</b><b>A</b><b>R</b>
+      </div>
+      <p class="kicker">T · Task</p>
+      <h2>Get it across the room. <em>Nothing more.</em></h2>
+      <div class="grid">
+        <div class="card">
+          <strong>No accounts</strong>
+          <p>No sign-up, no phone numbers, no contacts to add.</p>
+        </div>
+        <div class="card">
+          <strong>Nothing to install</strong>
+          <p>The phone just opens a link in the browser it already has.</p>
+        </div>
+        <div class="card">
+          <strong>Any phone, any laptop</strong>
+          <p>iPhone to Windows, Android to Mac. Not Apple to Apple only.</p>
+        </div>
+        <div class="card">
+          <strong>Stays on the Wi-Fi</strong>
+          <p>No cloud in the middle, and no size limit on the file.</p>
+        </div>
+      </div>
+      <footer class="foot">
+        <span class="next">So I built the smallest thing that did it →</span
+        ><span class="page">03 / 09</span>
+      </footer>
+    </section>
+
+    <section class="slide" aria-label="Slide 4">
+      <div class="track" aria-label="Situation, Task, Action, Result">
+        <b>S</b><b>T</b><b class="on">A</b><b>R</b>
+      </div>
+      <p class="kicker">A · Action</p>
+      <h2>A quick app. <em>One command, one link.</em></h2>
       <div class="flow">
         <div class="step">
           <span class="num">1</span>
@@ -837,14 +901,17 @@
         </div>
       </div>
       <footer class="foot">
-        <span class="brand"><span class="mark">T</span>TETHER</span
-        ><span class="page">03 / 09</span>
+        <span class="next">Once it worked, a few things clearly belonged →</span
+        ><span class="page">04 / 09</span>
       </footer>
     </section>
 
-    <section class="slide light" aria-label="Slide 4">
-      <p class="kicker">The product</p>
-      <h2>Feels like the chat app <em>you already use.</em></h2>
+    <section class="slide light" aria-label="Slide 5">
+      <div class="track" aria-label="Situation, Task, Action, Result">
+        <b>S</b><b>T</b><b class="on">A</b><b>R</b>
+      </div>
+      <p class="kicker">A · Action</p>
+      <h2>Then I added <em>only what fit.</em></h2>
       <div class="product">
         <div class="phone">
           <img
@@ -930,14 +997,51 @@
         </ul>
       </div>
       <footer class="foot">
-        <span class="brand"><span class="mark">T</span>TETHER</span
-        ><span class="page">04 / 09</span>
+        <span class="next">And one rule held for all of it →</span><span class="page">05 / 09</span>
       </footer>
     </section>
 
-    <section class="slide" aria-label="Slide 5">
-      <p class="kicker">Where it fits</p>
-      <h2>One link on the Wi&#8209;Fi. <em>No contacts, no cloud.</em></h2>
+    <section class="slide light" aria-label="Slide 6">
+      <div class="track" aria-label="Situation, Task, Action, Result">
+        <b>S</b><b>T</b><b class="on">A</b><b>R</b>
+      </div>
+      <p class="kicker">A · The rule</p>
+      <h2>Nothing <em>leaves the room.</em></h2>
+      <div class="shield">
+        <div class="row">
+          <b>Files are never stored</b
+          ><span
+            >They stream from the sender's browser to whoever opens them. 0 bytes on the host.</span
+          >
+        </div>
+        <div class="row">
+          <b>No internet needed</b
+          ><span>Messages, photos and files go device to device on the local network.</span>
+        </div>
+        <div class="row">
+          <b>Encrypted on the Wi-Fi</b
+          ><span>HTTPS by default, with a certificate Tether makes for you.</span>
+        </div>
+        <div class="row">
+          <b>Locked with a code</b
+          ><span>A fresh access code each run. 5 tries a minute, then it waits.</span>
+        </div>
+        <div class="row">
+          <b>Gone when you stop it</b
+          ><span>Messages live in memory. Close Tether and nothing is left behind.</span>
+        </div>
+      </div>
+      <footer class="foot">
+        <span class="next">Here’s where it ended up →</span><span class="page">06 / 09</span>
+      </footer>
+    </section>
+
+    <section class="slide" aria-label="Slide 7">
+      <div class="track" aria-label="Situation, Task, Action, Result">
+        <b>S</b><b>T</b><b>A</b><b class="on">R</b>
+      </div>
+      <p class="kicker">R · Result</p>
+      <h2>Built for one file. <em>Useful far beyond it.</em></h2>
       <div class="grid">
         <div class="card">
           <strong>Phone to laptop</strong>
@@ -965,47 +1069,16 @@
         </div>
       </div>
       <footer class="foot">
-        <span class="brand"><span class="mark">T</span>TETHER</span
-        ><span class="page">05 / 09</span>
+        <span class="next">And it stayed small →</span><span class="page">07 / 09</span>
       </footer>
     </section>
 
-    <section class="slide light" aria-label="Slide 6">
-      <p class="kicker">Private by design</p>
-      <h2>Nothing <em>leaves the room.</em></h2>
-      <div class="shield">
-        <div class="row">
-          <b>Files are never stored</b
-          ><span
-            >They stream from the sender's browser to whoever opens them. 0 bytes on the host.</span
-          >
-        </div>
-        <div class="row">
-          <b>No internet needed</b
-          ><span>Messages, photos and files go device to device on the local network.</span>
-        </div>
-        <div class="row">
-          <b>Encrypted on the Wi-Fi</b
-          ><span>HTTPS by default, with a certificate Tether makes for you.</span>
-        </div>
-        <div class="row">
-          <b>Locked with a code</b
-          ><span>A fresh access code each run. 5 tries a minute, then it waits.</span>
-        </div>
-        <div class="row">
-          <b>Gone when you stop it</b
-          ><span>Messages live in memory. Close Tether and nothing is left behind.</span>
-        </div>
+    <section class="slide" aria-label="Slide 8">
+      <div class="track" aria-label="Situation, Task, Action, Result">
+        <b>S</b><b>T</b><b>A</b><b class="on">R</b>
       </div>
-      <footer class="foot">
-        <span class="brand"><span class="mark">T</span>TETHER</span
-        ><span class="page">06 / 09</span>
-      </footer>
-    </section>
-
-    <section class="slide" aria-label="Slide 7">
-      <p class="kicker">Under the hood</p>
-      <h2>Small on purpose. <em>Nothing to install.</em></h2>
+      <p class="kicker">R · Result</p>
+      <h2>Still small. <em>Still one command.</em></h2>
       <dl class="stats">
         <div class="stat">
           <dd>0</dd>
@@ -1037,43 +1110,13 @@
         <b>streamed uploads</b> for files · <b>plain HTML, CSS and JS</b> in the browser
       </p>
       <footer class="foot">
-        <span class="brand"><span class="mark">T</span>TETHER</span
-        ><span class="page">07 / 09</span>
-      </footer>
-    </section>
-
-    <section class="slide" aria-label="Slide 8">
-      <p class="kicker">Getting started</p>
-      <h2>From zero to chatting <em>in under a minute.</em></h2>
-      <div class="term">
-        <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
-        <pre><span class="c"># any Mac, Linux or Windows machine</span>
-<span class="a">$</span> npx github:karantrehan3/tether
-<span class="logo" aria-label="TETHER">████████╗███████╗████████╗██╗  ██╗███████╗██████╗ 
-╚══██╔══╝██╔════╝╚══██╔══╝██║  ██║██╔════╝██╔══██╗
-   ██║   █████╗     ██║   ███████║█████╗  ██████╔╝
-   ██║   ██╔══╝     ██║   ██╔══██║██╔══╝  ██╔══██╗
-   ██║   ███████╗   ██║   ██║  ██║███████╗██║  ██║
-   ╚═╝   ╚══════╝   ╚═╝   ╚═╝  ╚═╝╚══════╝╚═╝  ╚═╝</span>  <span class="c">The group chat that lives on your Wi-Fi.</span>
-
-  <span class="g">●</span> Running over HTTPS
-
-  <span class="a">➜</span>  <b>Open</b>    https://192.168.1.3:8787
-  <span class="a">➜</span>  <b>Code</b>    <span class="code">K7QM2XPA</span>
-  <span class="a">➜</span>  <b>Direct</b>  https://192.168.1.3:8787/?k=K7QM2XPA</pre>
-      </div>
-      <p class="lede">
-        No Node? One line downloads it as a single app for macOS, Linux or Windows.
-      </p>
-      <footer class="foot">
-        <span class="brand"><span class="mark">T</span>TETHER</span
-        ><span class="page">08 / 09</span>
+        <span class="next">Try it on your Wi‑Fi →</span><span class="page">08 / 09</span>
       </footer>
     </section>
 
     <section class="slide hot" aria-label="Slide 9">
       <p class="kicker">Try it</p>
-      <h2>Put your Wi&#8209;Fi <em>to work tonight.</em></h2>
+      <h2>Next time it’s a metre away, <em>skip the detour.</em></h2>
       <div class="cta-cmd"><span>$</span> npx github:karantrehan3/tether</div>
       <div class="links">
         <div>
@@ -1117,9 +1160,9 @@
    ██║   ██╔══╝     ██║   ██╔══██║██╔══╝  ██╔══██╗
    ██║   ███████╗   ██║   ██║  ██║███████╗██║  ██║
    ╚═╝   ╚══════╝   ╚═╝   ╚═╝  ╚═╝╚══════╝╚═╝  ╚═╝</pre>
-      <p class="ask">Star it, break it, and tell me where you'd use it.</p>
+      <p class="ask">Tell me where you’d use it, or where it breaks.</p>
       <footer class="foot">
-        <span class="brand"><span class="mark">T</span>TETHER</span
+        <span class="next"><span class="mark">T</span>TETHER · open source, MIT</span
         ><span class="page">09 / 09</span>
       </footer>
     </section>
