@@ -1,102 +1,172 @@
 // Group calls: a full mesh of WebRTC connections. The server only relays setup messages
-// (SDP and ICE candidates) over the event stream; media goes straight between devices.
-const callBtn = document.getElementById("callBtn");
-const callPanel = document.getElementById("call");
-const tiles = document.getElementById("tiles");
-const micToggle = document.getElementById("micToggle");
-const camToggle = document.getElementById("camToggle");
-const screenToggle = document.getElementById("screenToggle");
-const leaveBtn = document.getElementById("leaveCall");
+// (SDP, ICE candidates and on/off state) over the event stream; media goes device to device.
+const $id = (id) => document.getElementById(id);
+const callPanel = $id("call");
+const tiles = $id("tiles");
+const banner = $id("callBanner");
+const bannerText = $id("callBannerText");
+const returnBtn = $id("returnToCall");
+const callTimerEl = $id("callTimer");
+const micToggle = $id("micToggle");
+const camToggle = $id("camToggle");
+const flipCam = $id("flipCam");
+const torchToggle = $id("torchToggle");
+const speakerToggle = $id("speakerToggle");
+const screenToggle = $id("screenToggle");
+const voiceCallBtn = $id("voiceCallBtn");
+const videoCallBtn = $id("videoCallBtn");
 
-const peers = new Map(); // clientId -> { pc, tile, stream, chain }
+const VIDEO_CONSTRAINTS = {
+  width: { ideal: 1280 },
+  height: { ideal: 720 },
+  frameRate: { ideal: 30, max: 30 },
+};
+const SCREEN_CONSTRAINTS = { video: { frameRate: { ideal: 30, max: 30 } }, audio: false };
+const CAMERA_BITRATE = 2_500_000; // a LAN has room; the default start rate is far lower
+const SCREEN_BITRATE = 4_000_000;
+const MAX_FPS = 30;
+const VIRTUAL_CAMERA = /desk view|virtual|obs|manycam|camo|epoccam|droidcam|ivcam|webcamoid|mmhmm/i;
+
+const peers = new Map(); // clientId -> { pc, tile, audio, chain }
 let callMembersNow = [];
 let inCall = false;
 let micTrack = null;
 let videoTrack = null; // camera or screen, whichever is live
 let videoSource = null; // "camera" | "screen" | null
+let torchOn = false;
+let speakerOn = true;
+let wakeLock = null;
+let callStart = 0;
+let callClock = null;
+let localTile = null;
+let joining = false; // our own join is announced to us before the request returns
 
 const signal = (to, data) => postJson("/signal", { clientId, to, data });
+const myState = () => ({
+  video: Boolean(videoTrack),
+  screen: videoSource === "screen",
+  muted: Boolean(micTrack && !micTrack.enabled),
+});
+const broadcastState = () => peers.forEach((_, id) => signal(id, { state: myState() }));
 
+// ---- tiles ----
 const buildTile = (label, local) => {
-  const tile = document.createElement("div");
-  tile.className = "tile no-video";
+  const tile = el("div", "tile no-video" + (local ? " local" : ""));
   tile.style.setProperty("--h", hue(label));
-  const video = document.createElement("video");
+  const video = el("video");
   video.autoplay = true;
   video.playsInline = true;
-  video.muted = local; // never play our own mic back to ourselves
-  const face = document.createElement("div");
-  face.className = "face";
-  face.textContent = label.slice(0, 1).toUpperCase();
-  const tag = document.createElement("span");
-  tag.className = "tag";
-  tag.textContent = local ? label + " (you)" : label;
-  tile.append(video, face, tag);
+  video.muted = true; // sound plays through a separate audio element
+  const face = el("div", "face");
+  face.append(el("span", "face-circle", label.slice(0, 1).toUpperCase()));
+  const tag = el("span", "tag", local ? "You" : label);
+  const muted = el("span", "muted-badge");
+  muted.append(icon("micOff"));
+  tile.append(video, face, tag, muted);
   tiles.appendChild(tile);
+  tiles.dataset.count = tiles.children.length;
   return tile;
 };
 
-const localTile = { el: null };
-const showLocalVideo = () => {
-  const video = localTile.el.querySelector("video");
-  video.srcObject = videoTrack ? new MediaStream([videoTrack]) : null;
-  localTile.el.classList.toggle("no-video", !videoTrack);
-  localTile.el.classList.toggle("screen", videoSource === "screen");
+const applyState = (tile, state) => {
+  tile.classList.toggle("no-video", !state.video);
+  tile.classList.toggle("screen", Boolean(state.screen));
+  tile.classList.toggle("muted", Boolean(state.muted));
 };
 
-const videoSender = (pc) =>
-  pc.getTransceivers().find((t) => t.receiver.track.kind === "video")?.sender;
+const isFrontCamera = () =>
+  videoSource === "camera" && videoTrack && videoTrack.getSettings().facingMode !== "environment";
+
+const showLocalVideo = () => {
+  if (!localTile) return;
+  localTile.querySelector("video").srcObject = videoTrack ? new MediaStream([videoTrack]) : null;
+  localTile.classList.toggle("mirror", isFrontCamera());
+  applyState(localTile, myState());
+};
+
+// ---- senders: bitrate, frame rate and codec hints for smooth video ----
+const videoTransceiver = (pc) =>
+  pc.getTransceivers().find((t) => t.receiver.track.kind === "video");
+
+const tuneSender = async (sender) => {
+  if (!sender || !sender.track) return;
+  const params = sender.getParameters();
+  if (!params.encodings || !params.encodings.length) return; // not negotiated yet
+  params.encodings[0].maxBitrate = videoSource === "screen" ? SCREEN_BITRATE : CAMERA_BITRATE;
+  params.encodings[0].maxFramerate = MAX_FPS;
+  params.degradationPreference = videoSource === "screen" ? "maintain-resolution" : "balanced";
+  await sender.setParameters(params).catch(() => {});
+};
+
+// Hardware H.264 first (phones encode it far faster than VP8), others as fallback
+const preferHardwareCodec = (transceiver) => {
+  const caps = window.RTCRtpReceiver && RTCRtpReceiver.getCapabilities?.("video");
+  if (!caps || !transceiver.setCodecPreferences) return;
+  const rank = (c) => (c.mimeType === "video/H264" ? 0 : c.mimeType === "video/VP8" ? 1 : 2);
+  transceiver.setCodecPreferences([...caps.codecs].sort((a, b) => rank(a) - rank(b)));
+};
 
 const sendVideoToAll = () =>
-  peers.forEach(({ pc }) =>
-    videoSender(pc)
-      ?.replaceTrack(videoTrack)
-      .catch(() => {})
-  );
+  peers.forEach(({ pc }) => {
+    const sender = videoTransceiver(pc)?.sender;
+    if (sender)
+      sender.replaceTrack(videoTrack).then(
+        () => tuneSender(sender),
+        () => {}
+      );
+  });
 
+// ---- peers ----
 const removePeer = (id) => {
   const peer = peers.get(id);
   if (!peer) return;
   peer.pc.close();
   peer.tile.remove();
   peers.delete(id);
+  tiles.dataset.count = tiles.children.length;
 };
 
-const watchTrack = (peer, track) => {
-  peer.stream.addTrack(track);
-  peer.tile.querySelector("video").srcObject = peer.stream;
-  if (track.kind !== "video") return;
-  const update = () => peer.tile.classList.toggle("no-video", track.muted);
-  track.onmute = update;
-  track.onunmute = update;
-  update();
+const playAudio = (audio) =>
+  audio.play().catch(() => {
+    toast("Tap anywhere to hear the call");
+    document.addEventListener("click", () => audio.play().catch(() => {}), { once: true });
+  });
+
+const attachTrack = (peer, track) => {
+  if (track.kind === "audio") {
+    peer.audio.srcObject = new MediaStream([track]);
+    applySpeaker(peer.audio);
+    return playAudio(peer.audio);
+  }
+  peer.tile.querySelector("video").srcObject = new MediaStream([track]);
 };
 
 const createPeer = (id, label) => {
   const pc = new RTCPeerConnection(); // LAN only: host candidates are enough, no STUN server
-  const peer = {
-    pc,
-    tile: buildTile(label, false),
-    stream: new MediaStream(),
-    chain: Promise.resolve(),
-  };
+  const tile = buildTile(label, false);
+  const audio = el("audio");
+  audio.autoplay = true;
+  tile.append(audio);
+  const peer = { pc, tile, audio, chain: Promise.resolve() };
   peers.set(id, peer);
   pc.onicecandidate = (e) => e.candidate && signal(id, { candidate: e.candidate.toJSON() });
-  pc.ontrack = (e) => watchTrack(peer, e.track);
+  pc.ontrack = (e) => attachTrack(peer, e.track);
   pc.onconnectionstatechange = () => {
+    if (pc.connectionState === "connected") tuneSender(videoTransceiver(pc)?.sender);
     if (pc.connectionState === "failed") removePeer(id);
   };
   return peer;
 };
 
-// Every offer carries one audio and one video slot, so turning the camera or screen on
-// later is a replaceTrack, with no renegotiation.
+// Every offer carries one audio and one video slot, so camera and screen changes later are a
+// replaceTrack, with no renegotiation.
 const callPeer = async ({ id, name: label }) => {
   const { pc } = createPeer(id, label);
   pc.addTransceiver(micTrack, { direction: "sendrecv" });
-  pc.addTransceiver(videoTrack || "video", { direction: "sendrecv" });
+  preferHardwareCodec(pc.addTransceiver(videoTrack || "video", { direction: "sendrecv" }));
   await pc.setLocalDescription(await pc.createOffer());
   signal(id, { sdp: pc.localDescription.toJSON() });
+  signal(id, { state: myState() });
 };
 
 const answerPeer = async (pc, sdp) => {
@@ -104,6 +174,7 @@ const answerPeer = async (pc, sdp) => {
   for (const t of pc.getTransceivers()) {
     t.direction = "sendrecv";
     const kind = t.receiver.track.kind;
+    if (kind === "video") preferHardwareCodec(t);
     await t.sender.replaceTrack(kind === "audio" ? micTrack : videoTrack);
   }
   await pc.setLocalDescription(await pc.createAnswer());
@@ -114,8 +185,11 @@ const handleSignal = async ({ from, name: label, data }) => {
   if (!inCall) return;
   const peer = peers.get(from) || createPeer(from, label);
   const { pc } = peer;
-  if (data.sdp && data.sdp.type === "offer") signal(from, { sdp: await answerPeer(pc, data.sdp) });
-  else if (data.sdp) await pc.setRemoteDescription(data.sdp);
+  if (data.state) return applyState(peer.tile, data.state);
+  if (data.sdp && data.sdp.type === "offer") {
+    signal(from, { sdp: await answerPeer(pc, data.sdp) });
+    signal(from, { state: myState() });
+  } else if (data.sdp) await pc.setRemoteDescription(data.sdp);
   else if (data.candidate) await pc.addIceCandidate(data.candidate).catch(() => {});
 };
 
@@ -127,61 +201,254 @@ const queueSignal = (msg) => {
   else run();
 };
 
-const updateCallButton = () => {
-  const n = callMembersNow.length;
-  callBtn.hidden = inCall;
-  callBtn.classList.toggle("live", n > 0);
-  callBtn.textContent = n ? "\u{1F4DE} Join call (" + n + ")" : "\u{1F4DE} Call";
+// ---- gentle call alert: one soft chime, a banner, and a notification if the tab is hidden ----
+const CHIME_NOTES = [660, 880];
+const CHIME_NOTE_S = 0.22;
+const CHIME_GAIN = 0.05;
+let alerting = false;
+let baseTitle = document.title;
+
+const chime = () => {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return;
+  const ctx = new Ctx();
+  CHIME_NOTES.forEach((freq, i) => {
+    const start = ctx.currentTime + i * CHIME_NOTE_S;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(CHIME_GAIN, start + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + CHIME_NOTE_S * 1.8);
+    gain.connect(ctx.destination);
+    const osc = ctx.createOscillator();
+    osc.type = "sine";
+    osc.frequency.value = freq;
+    osc.connect(gain);
+    osc.start(start);
+    osc.stop(start + CHIME_NOTE_S * 2);
+  });
+  setTimeout(() => ctx.close(), 1500);
+};
+
+const notify = (text) => {
+  if (!document.hidden || !window.Notification || Notification.permission !== "granted") return;
+  const n = new Notification("Tether", { body: text, tag: "tether-call", silent: true });
+  n.onclick = () => {
+    window.focus();
+    n.close();
+  };
+};
+
+const startAlert = (text) => {
+  if (alerting) return;
+  alerting = true;
+  baseTitle = document.title;
+  document.title = "\u{1F4DE} " + baseTitle;
+  chime();
+  notify(text);
+};
+
+const stopAlert = () => {
+  if (!alerting) return;
+  alerting = false;
+  document.title = baseTitle;
+};
+
+const askNotifications = () => {
+  if (window.Notification && Notification.permission === "default")
+    Notification.requestPermission();
+};
+
+// ---- call state from the server ----
+let bannerDismissed = false;
+let knowsCallState = false;
+
+const peopleText = (members) => {
+  const names = members.map((m) => m.name);
+  return names.length > 2
+    ? names.slice(0, 2).join(", ") + " +" + (names.length - 2)
+    : names.join(" & ");
+};
+
+const updateCallUi = () => {
+  const live = callMembersNow.length > 0;
+  [voiceCallBtn, videoCallBtn].forEach((b) => b.classList.toggle("live", live && !inCall));
+  banner.hidden = inCall || !live || bannerDismissed;
+  bannerText.textContent = peopleText(callMembersNow) + " \u{00B7} on a call";
 };
 
 const onCallState = ({ members }) => {
+  const wasEmpty = callMembersNow.length === 0;
   callMembersNow = members;
-  updateCallButton();
+  if (!members.length) {
+    bannerDismissed = false;
+    stopAlert();
+  }
+  if (knowsCallState && wasEmpty && members.length && !inCall && !joining)
+    startAlert(peopleText(members) + " started a call");
+  knowsCallState = true;
   const ids = new Set(members.map((m) => m.id));
   [...peers.keys()].filter((id) => !ids.has(id)).forEach(removePeer);
+  updateCallUi();
 };
 
+// ---- camera, flashlight, screen ----
 const setPressed = (btn, on) => btn.setAttribute("aria-pressed", String(on));
+let cameraCount = 0;
+
+const listCameras = async () =>
+  (await navigator.mediaDevices.enumerateDevices()).filter(
+    (d) => d.kind === "videoinput" && !VIRTUAL_CAMERA.test(d.label)
+  );
+
+const torchSupported = () =>
+  Boolean(videoTrack && videoTrack.getCapabilities && videoTrack.getCapabilities().torch);
+
+const refreshCameraButtons = () => {
+  const camera = videoSource === "camera";
+  setPressed(camToggle, camera);
+  setIcon(camToggle, camera ? "video" : "videoOff");
+  setPressed(screenToggle, videoSource === "screen");
+  flipCam.hidden = !camera || cameraCount < 2;
+  torchToggle.hidden = !camera || !torchSupported();
+  setPressed(torchToggle, torchOn);
+};
+
+const setTorch = async (on) => {
+  if (!torchSupported()) return;
+  try {
+    await videoTrack.applyConstraints({ advanced: [{ torch: on }] });
+    torchOn = on;
+  } catch {
+    toast("This camera's flashlight can't be controlled");
+  }
+  refreshCameraButtons();
+};
 
 const stopVideo = () => {
   if (videoTrack) videoTrack.stop();
   videoTrack = null;
   videoSource = null;
-  setPressed(camToggle, false);
-  setPressed(screenToggle, false);
 };
 
 const useVideo = (track, source) => {
-  if (videoTrack) videoTrack.stop();
+  if (videoTrack && videoTrack !== track) videoTrack.stop();
   videoTrack = track;
   videoSource = source;
-  setPressed(camToggle, source === "camera");
-  setPressed(screenToggle, source === "screen");
+  track.contentHint = source === "screen" ? "detail" : "motion";
   track.onended = () => {
     if (videoTrack !== track) return;
     stopVideo();
-    showLocalVideo();
-    sendVideoToAll();
+    videoChanged();
   };
-  showLocalVideo();
-  sendVideoToAll();
+  videoChanged();
 };
 
-const toggleVideo = async (source) => {
-  if (videoSource === source) {
+const videoChanged = () => {
+  showLocalVideo();
+  sendVideoToAll();
+  refreshCameraButtons();
+  broadcastState();
+};
+
+const openCamera = (extra) =>
+  navigator.mediaDevices
+    .getUserMedia({ video: { ...VIDEO_CONSTRAINTS, ...extra } })
+    .then((s) => s.getVideoTracks()[0]);
+
+const startCamera = async () => {
+  try {
+    useVideo(await openCamera({ facingMode: "user" }), "camera");
+  } catch (err) {
+    return toast(mediaError(err, "Camera"));
+  }
+  cameraCount = (await listCameras()).length;
+  if (torchOn) setTorch(true);
+  refreshCameraButtons();
+};
+
+// Phones can usually open only one camera at a time, so stop the current one first.
+const flipCamera = async () => {
+  const settings = videoTrack.getSettings();
+  const cameras = await listCameras();
+  const nextDevice =
+    cameras[(cameras.findIndex((c) => c.deviceId === settings.deviceId) + 1) % cameras.length];
+  const target = settings.facingMode
+    ? { facingMode: { exact: settings.facingMode === "user" ? "environment" : "user" } }
+    : { deviceId: { exact: nextDevice.deviceId } };
+  videoTrack.stop();
+  try {
+    useVideo(await openCamera(target), "camera");
+  } catch {
+    useVideo(await openCamera({ deviceId: { exact: nextDevice.deviceId } }), "camera");
+  }
+  if (torchOn) setTorch(true); // keep the light on if the new camera has one
+};
+
+const toggleCamera = () => {
+  if (videoSource === "camera") {
     stopVideo();
-    showLocalVideo();
-    return sendVideoToAll();
+    return videoChanged();
+  }
+  return startCamera();
+};
+
+const toggleScreen = async () => {
+  if (videoSource === "screen") {
+    stopVideo();
+    return videoChanged();
   }
   try {
-    const stream =
-      source === "screen"
-        ? await navigator.mediaDevices.getDisplayMedia({ video: true })
-        : await navigator.mediaDevices.getUserMedia({ video: true });
-    useVideo(stream.getVideoTracks()[0], source);
+    const stream = await navigator.mediaDevices.getDisplayMedia(SCREEN_CONSTRAINTS);
+    useVideo(stream.getVideoTracks()[0], "screen");
   } catch {
-    alert(source === "screen" ? "Screen sharing was cancelled." : "Camera access was blocked.");
+    toast("Screen sharing was cancelled");
   }
+};
+
+// ---- earpiece or speaker (only where the browser exposes both outputs, e.g. Android Chrome) ----
+let outputs = { ear: null, speaker: null };
+const findOutputs = async () => {
+  if (!("setSinkId" in HTMLMediaElement.prototype)) return;
+  const all = (await navigator.mediaDevices.enumerateDevices()).filter(
+    (d) => d.kind === "audiooutput"
+  );
+  outputs = {
+    ear: all.find((d) => /earpiece|receiver|handset/i.test(d.label)) || null,
+    speaker: all.find((d) => /speaker/i.test(d.label)) || null,
+  };
+  speakerToggle.hidden = !(outputs.ear && outputs.speaker);
+};
+const applySpeaker = (audio) => {
+  const target = speakerOn ? outputs.speaker : outputs.ear;
+  if (target && audio.setSinkId) audio.setSinkId(target.deviceId).catch(() => {});
+};
+const setSpeaker = (on) => {
+  speakerOn = on;
+  setPressed(speakerToggle, on);
+  setIcon(speakerToggle, on ? "speaker" : "ear");
+  peers.forEach(({ audio }) => applySpeaker(audio));
+};
+
+// ---- joining and leaving ----
+const keepAwake = async () => {
+  if (!navigator.wakeLock || !inCall) return;
+  wakeLock = await navigator.wakeLock.request("screen").catch(() => null);
+};
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) keepAwake();
+});
+
+const startClock = () => {
+  callStart = Date.now();
+  callClock = setInterval(
+    () => (callTimerEl.textContent = clock((Date.now() - callStart) / 1000)),
+    1000
+  );
+};
+
+const showCall = (visible) => {
+  callPanel.hidden = !visible;
+  returnBtn.hidden = visible || !inCall;
 };
 
 const leave = (tellServer = true) => {
@@ -191,31 +458,48 @@ const leave = (tellServer = true) => {
   if (micTrack) micTrack.stop();
   micTrack = null;
   stopVideo();
-  localTile.el?.remove();
-  localTile.el = null;
-  callPanel.hidden = true;
+  torchOn = false;
+  localTile?.remove();
+  localTile = null;
+  clearInterval(callClock);
+  callTimerEl.textContent = "0:00";
+  wakeLock?.release().catch(() => {});
+  wakeLock = null;
+  showCall(false);
   if (tellServer) postJson("/call/leave", { clientId });
-  updateCallButton();
+  updateCallUi();
 };
 
-const join = async () => {
-  if (!clientId) return alert("Not connected yet, try again in a second.");
+const join = async (withVideo) => {
+  if (!clientId) return toast("Not connected yet, try again in a second");
+  stopAlert();
+  askNotifications();
   try {
     micTrack = (await navigator.mediaDevices.getUserMedia({ audio: true })).getAudioTracks()[0];
-  } catch {
-    return alert("Microphone access was blocked, so you can't join the call.");
+  } catch (err) {
+    return toast(mediaError(err, "Microphone"));
   }
-  const r = await postJson("/call/join", { clientId, name });
+  joining = true;
+  const r = await postJson("/call/join", { clientId, name }).finally(() => (joining = false));
+  stopAlert();
   if (!r || !r.ok) {
     micTrack.stop();
     micTrack = null;
-    return alert(r && r.status === 409 ? "The call is full." : "Could not join the call.");
+    return toast(r && r.status === 409 ? "The call is full" : "Could not join the call");
   }
   inCall = true;
-  callPanel.hidden = false;
+  bannerDismissed = false;
+  localTile = buildTile(name, true);
   setPressed(micToggle, true);
-  localTile.el = buildTile(name, true);
-  updateCallButton();
+  setIcon(micToggle, "mic");
+  await findOutputs();
+  setSpeaker(withVideo || !outputs.ear); // voice calls go to the earpiece where there is one
+  if (withVideo) await startCamera();
+  refreshCameraButtons();
+  showCall(true);
+  startClock();
+  keepAwake();
+  updateCallUi();
   const { peers: others } = await r.json();
   others.forEach((p) => callPeer(p).catch(() => removePeer(p.id)));
 };
@@ -224,21 +508,40 @@ micToggle.onclick = () => {
   if (!micTrack) return;
   micTrack.enabled = !micTrack.enabled;
   setPressed(micToggle, micTrack.enabled);
+  setIcon(micToggle, micTrack.enabled ? "mic" : "micOff");
+  showLocalVideo();
+  broadcastState();
 };
-camToggle.onclick = () => toggleVideo("camera");
-screenToggle.onclick = () => toggleVideo("screen");
-leaveBtn.onclick = () => leave();
+camToggle.onclick = toggleCamera;
+flipCam.onclick = () => flipCamera().catch((err) => toast(mediaError(err, "Camera")));
+torchToggle.onclick = () => setTorch(!torchOn);
+speakerToggle.onclick = () => setSpeaker(!speakerOn);
+screenToggle.onclick = toggleScreen;
 screenToggle.hidden = !navigator.mediaDevices?.getDisplayMedia;
+$id("leaveCall").onclick = () => leave();
+$id("minimizeCall").onclick = () => showCall(false);
+returnBtn.onclick = () => showCall(true);
+$id("joinVoice").onclick = () => join(false);
+$id("joinVideo").onclick = () => join(true);
+$id("declineCall").onclick = () => {
+  bannerDismissed = true;
+  stopAlert();
+  updateCallUi();
+};
 
 if (canUseMedia() && window.RTCPeerConnection) {
-  callBtn.onclick = join;
+  voiceCallBtn.onclick = () => join(false);
+  videoCallBtn.onclick = () => join(true);
   onStream((stream) => {
     leave(false); // a new stream means a new client id; the server already dropped the old one
+    knowsCallState = false;
     stream.addEventListener("call", (e) => onCallState(JSON.parse(e.data)));
     stream.addEventListener("signal", (e) => queueSignal(JSON.parse(e.data)));
   });
 } else {
-  callBtn.disabled = true;
-  callBtn.title = "Calls need HTTPS (run the server with --https)";
+  [voiceCallBtn, videoCallBtn].forEach((b) => {
+    b.disabled = true;
+    b.title = "Calls need HTTPS (start the server without --http)";
+  });
 }
 window.addEventListener("pagehide", () => leave());

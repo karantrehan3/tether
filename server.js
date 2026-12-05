@@ -6,6 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const os = require("node:os");
 const crypto = require("node:crypto");
+const { unfurl, firstUrl } = require("./unfurl");
 
 const PORT = Number(process.env.PORT) || 8787;
 const MAX_MESSAGES = 500;
@@ -16,18 +17,19 @@ const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const LOGIN_LIMIT = { max: 5, windowMs: 60_000 };
 const SEND_LIMIT = { max: 30, windowMs: 10_000 };
 const COOKIE = "tether_session";
-const USE_HTTPS =
-  process.argv.includes("--https") ||
-  process.env.TETHER_HTTPS === "1" ||
-  Boolean(process.env.TETHER_CERT && process.env.TETHER_KEY);
+// HTTPS is the default because browsers only allow the mic and camera on secure pages
+const WANT_HTTPS = !process.argv.includes("--http") && process.env.TETHER_HTTPS !== "0";
 const CERT_DIR = path.join(os.homedir(), ".tether");
 const CERT_DAYS = "825";
 const MB = 1024 * 1024;
 const INLINE_TYPES = new Set(["image/png", "image/jpeg", "image/gif", "image/webp"]);
 const INLINE_MAX = 10 * MB;
+const VIDEO_TYPES = new Set(["video/mp4", "video/webm", "video/quicktime", "video/ogg"]);
 const PULL_TIMEOUT_MS = 20_000;
 const MAX_CALL = 6; // full mesh: every member sends to every other member
 const MAX_SIGNAL = 32 * 1024;
+const TYPING_LIMIT = { max: 20, windowMs: 10_000 };
+const UNFURL = process.env.TETHER_UNFURL !== "0";
 const SIGNAL_LIMIT = { max: 400, windowMs: 10_000 }; // ICE candidates come in bursts
 
 const randomCode = (n) =>
@@ -40,7 +42,9 @@ const PRIVATE_ASSETS = {
   "/": asset("index.html", "text/html; charset=utf-8"),
   "/style.css": asset("style.css", "text/css; charset=utf-8"),
   "/markdown.js": asset("markdown.js", "text/javascript; charset=utf-8"),
+  "/icons.js": asset("icons.js", "text/javascript; charset=utf-8"),
   "/main.js": asset("main.js", "text/javascript; charset=utf-8"),
+  "/media.js": asset("media.js", "text/javascript; charset=utf-8"),
   "/voice.js": asset("voice.js", "text/javascript; charset=utf-8"),
   "/call.js": asset("call.js", "text/javascript; charset=utf-8"),
 };
@@ -73,7 +77,7 @@ const SECURITY_HEADERS = {
     "default-src 'none'",
     "script-src 'self'",
     "style-src 'self'",
-    "img-src 'self' data:",
+    "img-src 'self' data: blob:",
     "media-src 'self' blob:",
     "connect-src 'self'",
     "form-action 'self'",
@@ -182,13 +186,37 @@ const handleSend = async (req, res, ip) => {
   const { name, text } = JSON.parse(await readBody(req));
   if (typeof text !== "string" || !text.trim() || text.length > MAX_TEXT)
     return send(res, 400, "bad message");
-  broadcast({
+  const msg = {
     owner: sessionOf(req),
     id: nextId++,
     name: String(name || "anon").slice(0, 40),
     text,
     at: Date.now(),
+  };
+  broadcast(msg);
+  addPreview(msg);
+  send(res, 204);
+};
+
+// Fetch a link preview in the background, then attach it to the message for everyone
+const addPreview = (msg) => {
+  const url = UNFURL && firstUrl(msg.text);
+  if (!url) return;
+  unfurl(url).then((preview) => {
+    const i = messages.findIndex((m) => m.id === msg.id);
+    if (!preview || i < 0 || firstUrl(messages[i].text) !== url) return;
+    messages[i] = { ...messages[i], preview };
+    sendAll("unfurl", { id: msg.id, preview });
   });
+};
+
+// Typing indicator: relayed to everyone else, never stored
+const handleTyping = async (req, res, ip) => {
+  if (limited("typing:" + ip, TYPING_LIMIT)) return send(res, 429, "slow down");
+  const { clientId, name } = await readJson(req);
+  if (!callerOf(req, clientId)) return send(res, 403, "unknown client");
+  const data = { id: clientId, name: String(name || "anon").slice(0, 40) };
+  clientsById.forEach(({ res: other }, id) => id !== clientId && sendEvent(other, "typing", data));
   send(res, 204);
 };
 
@@ -224,9 +252,11 @@ const handleEdit = async (req, res, ip) => {
     return send(res, 400, "bad message");
   const msg = ownMessage(req, id);
   if (!msg || msg.file) return send(res, 403, "not your message");
-  const edited = { ...msg, text, editedAt: Date.now() };
+  const { preview, ...rest } = msg;
+  const edited = { ...rest, text, editedAt: Date.now() };
   messages[messages.indexOf(msg)] = edited;
   sendAll("edit", { id, text, editedAt: edited.editedAt });
+  addPreview(edited);
   send(res, 204);
 };
 
@@ -270,6 +300,12 @@ const fileHeaders = (meta, inline) => ({
     (inline ? "inline" : "attachment") + "; filename*=UTF-8''" + encodeURIComponent(meta.name),
 });
 
+const MAX_DURATION_S = 24 * 60 * 60;
+const cleanDuration = (raw) => {
+  const s = Math.round(Number(raw));
+  return Number.isFinite(s) && s > 0 && s <= MAX_DURATION_S ? s : undefined;
+};
+
 // The sender's tab keeps the File; we only announce it. Bytes flow later, on demand, straight through.
 const handleOffer = async (req, res, ip) => {
   if (!(req.headers["content-type"] || "").startsWith("application/json")) return send(res, 415);
@@ -288,6 +324,8 @@ const handleOffer = async (req, res, ip) => {
     size,
     type,
     inline: INLINE_TYPES.has(type) && size <= INLINE_MAX,
+    video: VIDEO_TYPES.has(type),
+    duration: cleanDuration(file.duration),
   };
   offers.set(meta.id, { meta, owner: clientId });
   broadcast({
@@ -311,7 +349,9 @@ const serveFile = (req, res, id, ip) => {
     pending.delete(transferId);
     send(res, 504, "The sender did not respond.");
   }, PULL_TIMEOUT_MS);
-  const inline = offer.meta.inline && new URL(req.url, "http://x").searchParams.has("inline");
+  const inline =
+    (offer.meta.inline || offer.meta.video) &&
+    new URL(req.url, "http://x").searchParams.has("inline");
   pending.set(transferId, { res, offer, timer, inline });
   res.on("close", () => {
     clearTimeout(timer);
@@ -449,6 +489,7 @@ const route = async (req, res) => {
   if (req.method === "POST" && url.pathname === "/delete") return handleDelete(req, res, ip);
   if (req.method === "POST" && url.pathname === "/call/join") return handleCallJoin(req, res);
   if (req.method === "POST" && url.pathname === "/call/leave") return handleCallLeave(req, res);
+  if (req.method === "POST" && url.pathname === "/typing") return handleTyping(req, res, ip);
   if (req.method === "POST" && url.pathname === "/signal") return handleSignal(req, res, ip);
   const pushMatch = url.pathname.match(/^\/push\/([a-f0-9]{32})$/);
   if (req.method === "POST" && pushMatch) return handlePush(req, res, pushMatch[1]);
@@ -463,15 +504,29 @@ const lanIps = () =>
     .filter((i) => i && i.family === "IPv4" && !i.internal)
     .map((i) => i.address);
 
-// A self-signed cert valid for every LAN address, reused across runs so devices only accept it once.
+// Before certs were kept per network, one cert lived directly in CERT_DIR. Adopt it if it
+// matches this network, so devices that already accepted it are not warned again.
+const adoptLegacyCert = (dir, san) => {
+  const legacy = (f) => path.join(CERT_DIR, f);
+  const matches =
+    fs.existsSync(legacy("san.txt")) && fs.readFileSync(legacy("san.txt"), "utf8") === san;
+  if (!matches || fs.existsSync(dir)) return;
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  ["cert.pem", "key.pem"].forEach((f) => fs.renameSync(legacy(f), path.join(dir, f)));
+  fs.rmSync(legacy("san.txt"));
+};
+
+// One self-signed cert per set of LAN addresses (one per network), kept across runs, so a
+// device only has to accept it once per network, including after switching away and back.
 const selfSignedCert = () => {
   const san = ["DNS:localhost", "IP:127.0.0.1", ...lanIps().map((ip) => "IP:" + ip)].join(",");
-  const certPath = path.join(CERT_DIR, "cert.pem");
-  const keyPath = path.join(CERT_DIR, "key.pem");
-  const sanPath = path.join(CERT_DIR, "san.txt");
-  fs.mkdirSync(CERT_DIR, { recursive: true, mode: 0o700 });
-  const current = fs.existsSync(sanPath) && fs.readFileSync(sanPath, "utf8");
-  if (current !== san || !fs.existsSync(certPath) || !fs.existsSync(keyPath)) {
+  const network = crypto.createHash("sha256").update(san).digest("hex").slice(0, 16);
+  const dir = path.join(CERT_DIR, "certs", network);
+  const certPath = path.join(dir, "cert.pem");
+  const keyPath = path.join(dir, "key.pem");
+  adoptLegacyCert(dir, san);
+  if (!fs.existsSync(certPath) || !fs.existsSync(keyPath)) {
+    fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
     execFileSync(
       "openssl",
       [
@@ -496,7 +551,6 @@ const selfSignedCert = () => {
       { stdio: "ignore" }
     );
     fs.chmodSync(keyPath, 0o600);
-    fs.writeFileSync(sanPath, san);
   }
   return { cert: fs.readFileSync(certPath), key: fs.readFileSync(keyPath) };
 };
@@ -510,11 +564,28 @@ const tlsOptions = () => {
   try {
     return selfSignedCert();
   } catch {
-    console.error(
-      "Could not create a certificate. Install openssl, or set TETHER_CERT and TETHER_KEY."
+    console.warn(
+      "Could not create a certificate (is openssl installed?), so Tether is running over plain HTTP.\n" +
+        "Chat and files work; calls and voice notes need HTTPS. Install openssl, or set TETHER_CERT and TETHER_KEY.\n"
     );
-    process.exit(1);
+    return null;
   }
+};
+
+const printCertHelp = (cert) => {
+  const fingerprint = cert.fingerprint256;
+  const selfSigned = cert.issuer === cert.subject;
+  console.log(
+    "\nCertificate SHA-256 starts with " + fingerprint.slice(0, 11) + "\n  " + fingerprint
+  );
+  if (!selfSigned) return;
+  console.log(
+    "\nEach browser warns once per network because this certificate is self-signed.\n" +
+      "Check the fingerprint above matches the browser's certificate viewer, then:\n" +
+      "  Chrome / Edge: Advanced, then Proceed\n" +
+      "  Safari:        Show Details, then visit this website\n" +
+      "  Firefox:       Advanced, then Accept the Risk and Continue"
+  );
 };
 
 const handler = (req, res) => {
@@ -523,7 +594,8 @@ const handler = (req, res) => {
   });
 };
 
-const tls = USE_HTTPS ? tlsOptions() : null;
+const tls = WANT_HTTPS ? tlsOptions() : null;
+const USE_HTTPS = Boolean(tls);
 const server = tls ? https.createServer(tls, handler) : http.createServer(handler);
 server.headersTimeout = 10_000;
 server.requestTimeout = 0; // a streamed file can legitimately take minutes
@@ -552,11 +624,5 @@ server.listen(PORT, "0.0.0.0", () => {
       "/?k=" +
       ACCESS_CODE
   );
-  if (tls) {
-    const fingerprint = new crypto.X509Certificate(tls.cert).fingerprint256;
-    console.log(
-      "\nCertificate SHA-256 (check it matches in the browser's certificate viewer):\n  " +
-        fingerprint
-    );
-  }
+  if (tls) printCertHelp(new crypto.X509Certificate(tls.cert));
 });

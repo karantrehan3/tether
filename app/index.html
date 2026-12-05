@@ -2,37 +2,198 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#f4f1ea" />
     <title>Tether</title>
     <link
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%92%AC%3C/text%3E%3C/svg%3E"
     />
     <link rel="stylesheet" href="/style.css" />
+    <script src="/icons.js" defer></script>
     <script src="/markdown.js" defer></script>
     <script src="/main.js" defer></script>
+    <script src="/media.js" defer></script>
     <script src="/voice.js" defer></script>
     <script src="/call.js" defer></script>
   </head>
   <body>
-    <header>
-      <h1><span id="status"></span>TETHER</h1>
-      <div class="header-actions">
-        <button id="reconnect" type="button" hidden>Reconnect</button>
-        <button id="callBtn" type="button">&#128222; Call</button>
-        <button id="rename" type="button"></button>
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-avatar" aria-hidden="true">T</div>
+        <div class="brand-text">
+          <h1>Tether</h1>
+          <p id="subtitle">connecting…</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button
+          id="reconnect"
+          type="button"
+          class="icon-btn"
+          title="Reconnect"
+          aria-label="Reconnect"
+          hidden
+        >
+          <i data-icon="refresh"></i>
+        </button>
+        <button
+          id="videoCallBtn"
+          type="button"
+          class="icon-btn"
+          title="Video call"
+          aria-label="Video call"
+        >
+          <i data-icon="video"></i>
+        </button>
+        <button
+          id="voiceCallBtn"
+          type="button"
+          class="icon-btn"
+          title="Voice call"
+          aria-label="Voice call"
+        >
+          <i data-icon="phone"></i>
+        </button>
+        <button
+          id="rename"
+          type="button"
+          class="icon-btn"
+          title="Change your name"
+          aria-label="Change your name"
+        >
+          <i data-icon="pencil"></i>
+        </button>
       </div>
     </header>
-    <section id="call" aria-label="Call" hidden>
+
+    <div id="callBanner" class="call-banner" role="status" hidden>
+      <span class="ring-dot" aria-hidden="true"></span>
+      <span id="callBannerText">Call in progress</span>
+      <button
+        id="declineCall"
+        type="button"
+        class="banner-btn decline"
+        title="Dismiss"
+        aria-label="Dismiss"
+      >
+        <i data-icon="x"></i>
+      </button>
+      <button
+        id="joinVoice"
+        type="button"
+        class="banner-btn"
+        title="Join with audio"
+        aria-label="Join with audio"
+      >
+        <i data-icon="phone"></i>
+      </button>
+      <button
+        id="joinVideo"
+        type="button"
+        class="banner-btn"
+        title="Join with video"
+        aria-label="Join with video"
+      >
+        <i data-icon="video"></i>
+      </button>
+    </div>
+
+    <section id="call" class="call" aria-label="Call" hidden>
+      <div class="call-top">
+        <span id="callTitle">Tether call</span>
+        <span id="callTimer">0:00</span>
+        <button
+          id="minimizeCall"
+          type="button"
+          class="icon-btn"
+          title="Back to chat"
+          aria-label="Back to chat"
+        >
+          <i data-icon="minimize"></i>
+        </button>
+      </div>
       <div id="tiles" class="tiles"></div>
       <div class="call-controls">
-        <button id="micToggle" type="button" aria-pressed="true">Mic</button>
-        <button id="camToggle" type="button" aria-pressed="false">Camera</button>
-        <button id="screenToggle" type="button" aria-pressed="false">Share screen</button>
-        <button id="leaveCall" type="button" class="leave">Leave</button>
+        <button
+          id="micToggle"
+          type="button"
+          class="round"
+          aria-pressed="true"
+          title="Mute"
+          aria-label="Microphone"
+        >
+          <i data-icon="mic"></i>
+        </button>
+        <button
+          id="speakerToggle"
+          type="button"
+          class="round"
+          aria-pressed="true"
+          title="Speaker"
+          aria-label="Speaker"
+          hidden
+        >
+          <i data-icon="speaker"></i>
+        </button>
+        <button
+          id="camToggle"
+          type="button"
+          class="round"
+          aria-pressed="false"
+          title="Camera"
+          aria-label="Camera"
+        >
+          <i data-icon="videoOff"></i>
+        </button>
+        <button
+          id="flipCam"
+          type="button"
+          class="round"
+          title="Switch camera"
+          aria-label="Switch camera"
+          hidden
+        >
+          <i data-icon="switchCamera"></i>
+        </button>
+        <button
+          id="torchToggle"
+          type="button"
+          class="round"
+          aria-pressed="false"
+          title="Flashlight"
+          aria-label="Flashlight"
+          hidden
+        >
+          <i data-icon="flashlight"></i>
+        </button>
+        <button
+          id="screenToggle"
+          type="button"
+          class="round"
+          aria-pressed="false"
+          title="Share screen"
+          aria-label="Share screen"
+        >
+          <i data-icon="screenShare"></i>
+        </button>
+        <button
+          id="leaveCall"
+          type="button"
+          class="round end"
+          title="Leave call"
+          aria-label="Leave call"
+        >
+          <i data-icon="phoneOff"></i>
+        </button>
       </div>
     </section>
-    <main id="log" aria-live="polite"></main>
+    <button id="returnToCall" type="button" class="return-call" hidden>
+      <i data-icon="phone"></i> Tap to return to the call
+    </button>
+
+    <main id="log" class="log" aria-live="polite"></main>
+
     <dialog id="nameDialog" aria-labelledby="nameTitle">
       <form id="nameForm">
         <h2 id="nameTitle">What should others call you?</h2>
@@ -41,32 +202,66 @@
         <button type="submit">Save</button>
       </form>
     </dialog>
-    <form id="form">
-      <textarea
-        id="input"
-        placeholder="Message, Markdown works: **bold**, `code`, ```code blocks```, - lists, &gt; quotes. Drop or paste files to send them. Enter sends, Shift+Enter adds a line."
-        aria-label="Message"
-      ></textarea>
-      <input id="fileInput" type="file" multiple hidden />
-      <button
-        type="button"
-        class="attach"
-        id="attach"
-        title="Send files (or drag and drop / paste)"
-        aria-label="Attach files"
-      >
-        &#128206;
-      </button>
-      <button
-        type="button"
-        class="attach"
-        id="mic"
-        title="Record a voice note (click again to send)"
-        aria-label="Record a voice note"
-      >
-        &#127908;
-      </button>
-      <button type="submit" id="sendBtn">Send</button>
-    </form>
+
+    <footer class="composer">
+      <form id="form">
+        <button
+          type="button"
+          class="icon-btn"
+          id="attach"
+          title="Attach files (or drag and drop, or paste)"
+          aria-label="Attach files"
+        >
+          <i data-icon="paperclip"></i>
+        </button>
+        <div class="input-wrap">
+          <textarea
+            id="input"
+            rows="1"
+            placeholder="Type a message"
+            title="Markdown works: **bold**, *italic*, &#96;code&#96;, &#96;&#96;&#96;blocks&#96;&#96;&#96;, - lists, > quotes. Enter sends, Shift+Enter adds a line."
+            aria-label="Message"
+          ></textarea>
+        </div>
+        <div id="recBar" class="rec-bar" hidden>
+          <button
+            type="button"
+            class="icon-btn"
+            id="recCancel"
+            title="Discard"
+            aria-label="Discard recording"
+          >
+            <i data-icon="trash"></i>
+          </button>
+          <span class="rec-dot" aria-hidden="true"></span>
+          <button
+            type="button"
+            class="icon-btn"
+            id="recPlay"
+            title="Listen"
+            aria-label="Listen to the recording"
+            hidden
+          >
+            <i data-icon="play"></i>
+          </button>
+          <span id="recTime">0:00</span>
+          <span id="recHint" class="rec-hint">Recording…</span>
+          <button
+            type="button"
+            class="icon-btn"
+            id="recReview"
+            title="Stop and listen before sending"
+            aria-label="Stop and review"
+          >
+            <i data-icon="pause"></i>
+          </button>
+        </div>
+        <input id="fileInput" type="file" multiple hidden />
+        <button type="submit" id="sendBtn" class="send-btn" aria-label="Send">
+          <i data-icon="send"></i>
+        </button>
+      </form>
+    </footer>
+    <div id="toast" class="toast" role="status" hidden></div>
   </body>
 </html>
