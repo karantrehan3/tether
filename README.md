@@ -44,14 +44,27 @@ node server.js
 | DNS rebinding              | Requests are only answered for IP, `localhost`, `.local` and `.ts.net` hosts                                                                                        |
 | Flooding                   | Rate limits on messages, file offers and downloads, 64-client cap, message size limit                                                                               |
 
-Traffic is plain HTTP, so it is only as private as your network. Use a WPA2/WPA3 Wi-Fi you trust, or run it over [Tailscale](https://tailscale.com) for end-to-end encryption.
+By default traffic is plain HTTP, so it is only as private as your network. Run with `--https` (below) to encrypt it on the Wi-Fi.
+
+## HTTPS
+
+```bash
+node server.js --https
+```
+
+- Creates a self-signed certificate for `localhost` and every LAN IP (needs `openssl`), stored in `~/.tether/` and reused across runs.
+- Each device shows a certificate warning the first time. Compare the SHA-256 fingerprint the server prints with the one in the browser's certificate viewer, then continue.
+- Session cookies get the `Secure` flag, and traffic on the Wi-Fi is encrypted.
+- To avoid the warning, use a certificate the devices already trust: `TETHER_CERT=cert.pem TETHER_KEY=key.pem node server.js` (for example from [mkcert](https://github.com/FiloSottile/mkcert) with its root CA installed on each device).
 
 ## Configuration
 
-| Env var       | Default | Does                                     |
-| ------------- | ------- | ---------------------------------------- |
-| `PORT`        | `8787`  | Port to listen on                        |
-| `TETHER_CODE` | random  | Fixed access code that survives restarts |
+| Env var                      | Default | Does                                          |
+| ---------------------------- | ------- | --------------------------------------------- |
+| `PORT`                       | `8787`  | Port to listen on                             |
+| `TETHER_HTTPS`               | off     | `1` is the same as `--https`                  |
+| `TETHER_CERT` / `TETHER_KEY` | none    | Your own certificate and key (turns on HTTPS) |
+| `TETHER_CODE`                | random  | Fixed access code that survives restarts      |
 
 ## How it works
 

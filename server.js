@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 const http = require("node:http");
+const https = require("node:https");
+const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 const os = require("node:os");
@@ -14,6 +16,12 @@ const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const LOGIN_LIMIT = { max: 5, windowMs: 60_000 };
 const SEND_LIMIT = { max: 30, windowMs: 10_000 };
 const COOKIE = "tether_session";
+const USE_HTTPS =
+  process.argv.includes("--https") ||
+  process.env.TETHER_HTTPS === "1" ||
+  Boolean(process.env.TETHER_CERT && process.env.TETHER_KEY);
+const CERT_DIR = path.join(os.homedir(), ".tether");
+const CERT_DAYS = "825";
 const MB = 1024 * 1024;
 const INLINE_TYPES = new Set(["image/png", "image/jpeg", "image/gif", "image/webp"]);
 const INLINE_MAX = 10 * MB;
@@ -121,7 +129,12 @@ const startSession = (res) => {
   sessions.add(id);
   send(res, 303, "", {
     Location: "/",
-    "Set-Cookie": COOKIE + "=" + id + "; HttpOnly; SameSite=Strict; Path=/; Max-Age=604800",
+    "Set-Cookie":
+      COOKIE +
+      "=" +
+      id +
+      "; HttpOnly; SameSite=Strict; Path=/; Max-Age=604800" +
+      (USE_HTTPS ? "; Secure" : ""),
   });
 };
 
@@ -386,11 +399,74 @@ const route = async (req, res) => {
   send(res, 404);
 };
 
-const server = http.createServer((req, res) => {
+const lanIps = () =>
+  Object.values(os.networkInterfaces())
+    .flat()
+    .filter((i) => i && i.family === "IPv4" && !i.internal)
+    .map((i) => i.address);
+
+// A self-signed cert valid for every LAN address, reused across runs so devices only accept it once.
+const selfSignedCert = () => {
+  const san = ["DNS:localhost", "IP:127.0.0.1", ...lanIps().map((ip) => "IP:" + ip)].join(",");
+  const certPath = path.join(CERT_DIR, "cert.pem");
+  const keyPath = path.join(CERT_DIR, "key.pem");
+  const sanPath = path.join(CERT_DIR, "san.txt");
+  fs.mkdirSync(CERT_DIR, { recursive: true, mode: 0o700 });
+  const current = fs.existsSync(sanPath) && fs.readFileSync(sanPath, "utf8");
+  if (current !== san || !fs.existsSync(certPath) || !fs.existsSync(keyPath)) {
+    execFileSync(
+      "openssl",
+      [
+        "req",
+        "-x509",
+        "-newkey",
+        "ec",
+        "-pkeyopt",
+        "ec_paramgen_curve:prime256v1",
+        "-nodes",
+        "-days",
+        CERT_DAYS,
+        "-subj",
+        "/CN=Tether (local)",
+        "-addext",
+        "subjectAltName=" + san,
+        "-keyout",
+        keyPath,
+        "-out",
+        certPath,
+      ],
+      { stdio: "ignore" }
+    );
+    fs.chmodSync(keyPath, 0o600);
+    fs.writeFileSync(sanPath, san);
+  }
+  return { cert: fs.readFileSync(certPath), key: fs.readFileSync(keyPath) };
+};
+
+const tlsOptions = () => {
+  if (process.env.TETHER_CERT && process.env.TETHER_KEY)
+    return {
+      cert: fs.readFileSync(process.env.TETHER_CERT),
+      key: fs.readFileSync(process.env.TETHER_KEY),
+    };
+  try {
+    return selfSignedCert();
+  } catch {
+    console.error(
+      "Could not create a certificate. Install openssl, or set TETHER_CERT and TETHER_KEY."
+    );
+    process.exit(1);
+  }
+};
+
+const handler = (req, res) => {
   route(req, res).catch(() => {
     if (!res.headersSent) send(res, 400, "bad request");
   });
-});
+};
+
+const tls = USE_HTTPS ? tlsOptions() : null;
+const server = tls ? https.createServer(tls, handler) : http.createServer(handler);
 server.headersTimeout = 10_000;
 server.requestTimeout = 0; // a streamed file can legitimately take minutes
 
@@ -402,15 +478,27 @@ setInterval(() => {
 }, 60_000).unref();
 
 server.listen(PORT, "0.0.0.0", () => {
-  const ips = Object.values(os.networkInterfaces())
-    .flat()
-    .filter((i) => i && i.family === "IPv4" && !i.internal)
-    .map((i) => i.address);
+  const scheme = tls ? "https" : "http";
+  const ips = lanIps();
   console.log("Tether running. Open on any device on this network:");
-  ips.forEach((ip) => console.log("  http://" + ip + ":" + PORT));
+  ips.forEach((ip) => console.log("  " + scheme + "://" + ip + ":" + PORT));
   console.log("\nAccess code: " + ACCESS_CODE);
   console.log("Files stream straight from the sender's browser; nothing is stored here.");
   console.log(
-    "Or open directly: http://" + (ips[0] || "localhost") + ":" + PORT + "/?k=" + ACCESS_CODE
+    "Or open directly: " +
+      scheme +
+      "://" +
+      (ips[0] || "localhost") +
+      ":" +
+      PORT +
+      "/?k=" +
+      ACCESS_CODE
   );
+  if (tls) {
+    const fingerprint = new crypto.X509Certificate(tls.cert).fingerprint256;
+    console.log(
+      "\nCertificate SHA-256 (check it matches in the browser's certificate viewer):\n  " +
+        fingerprint
+    );
+  }
 });
