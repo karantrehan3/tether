@@ -285,10 +285,17 @@ const buildLinkCard = (p) => {
   card.target = "_blank";
   card.rel = "noopener noreferrer";
   if (p.image && p.image.startsWith("data:image/")) {
+    const media = el("span", "lc-media");
     const img = el("img", "lc-image");
     img.src = p.image;
     img.alt = "";
-    card.append(img);
+    media.append(img);
+    if (p.video) {
+      const badge = el("span", "play-badge");
+      badge.append(icon("play"));
+      media.append(badge);
+    }
+    card.append(media);
   }
   const text = el("span", "lc-text");
   text.append(el("span", "lc-site", p.site), el("span", "lc-title", p.title));

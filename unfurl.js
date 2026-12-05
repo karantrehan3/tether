@@ -140,7 +140,43 @@ const fetchImage = async (href) => {
   }
 };
 
+// Video sites bury their meta tags under megabytes of script, but answer oEmbed with a small JSON
+const MAX_OEMBED = 64 * 1024;
+const OEMBED_PROVIDERS = [
+  {
+    hosts: /(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com)$/i,
+    endpoint: "https://www.youtube.com/oembed?format=json&url=",
+    site: "YouTube",
+  },
+  {
+    hosts: /(^|\.)vimeo\.com$/i,
+    endpoint: "https://vimeo.com/api/oembed.json?url=",
+    site: "Vimeo",
+  },
+];
+
+const fromOembed = async (href, provider) => {
+  const res = await fetchLimited(provider.endpoint + encodeURIComponent(href), MAX_OEMBED);
+  if (!res.complete || res.type !== "application/json") return null;
+  const data = JSON.parse(res.body.toString("utf8"));
+  const title = clean(data.title, 200);
+  if (!title) return null;
+  return {
+    url: href,
+    site: provider.site,
+    title,
+    description: data.author_name ? clean("by " + data.author_name, 300) : "",
+    image: data.thumbnail_url ? await fetchImage(String(data.thumbnail_url)) : "",
+    video: true,
+  };
+};
+
 const build = async (href) => {
+  const provider = OEMBED_PROVIDERS.find((p) => p.hosts.test(new URL(href).hostname));
+  if (provider) {
+    const preview = await fromOembed(href, provider).catch(() => null);
+    if (preview) return preview;
+  }
   const page = await fetchLimited(href, MAX_HTML);
   if (page.type !== "text/html") return null;
   const html = page.body.toString("utf8");
