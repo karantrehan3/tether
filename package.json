@@ -1,6 +1,6 @@
 {
   "name": "tether",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Zero-dependency, single-file text chat for every device on your Wi-Fi. One command, one URL, nothing to install on the other side.",
   "bin": {
     "tether": "server.js"
@@ -12,6 +12,7 @@
   "files": [
     "server.js",
     "unfurl.js",
+    "cert.js",
     "app/"
   ],
   "engines": {

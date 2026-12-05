@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 const http = require("node:http");
 const https = require("node:https");
-const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 const os = require("node:os");
 const crypto = require("node:crypto");
 const { unfurl, firstUrl } = require("./unfurl");
+const { createSelfSignedCert } = require("./cert");
 
 const PORT = Number(process.env.PORT) || 8787;
 const MAX_MESSAGES = 500;
@@ -25,7 +25,7 @@ const PREVIEW_IMAGES_MAX = 64;
 // HTTPS is the default because browsers only allow the mic and camera on secure pages
 const WANT_HTTPS = !process.argv.includes("--http") && process.env.TETHER_HTTPS !== "0";
 const CERT_DIR = path.join(os.homedir(), ".tether");
-const CERT_DAYS = "825";
+const CERT_DAYS = 825;
 const MB = 1024 * 1024;
 const INLINE_TYPES = new Set(["image/png", "image/jpeg", "image/gif", "image/webp"]);
 const INLINE_MAX = 10 * MB;
@@ -40,7 +40,16 @@ const SIGNAL_LIMIT = { max: 400, windowMs: 10_000 }; // ICE candidates come in b
 const randomCode = (n) =>
   Array.from(crypto.randomBytes(n), (b) => CODE_ALPHABET[b % CODE_ALPHABET.length]).join("");
 const ACCESS_CODE = (process.env.TETHER_CODE || randomCode(8)).toUpperCase();
-const readApp = (f) => fs.readFileSync(path.join(__dirname, "app", f), "utf8");
+const sea = (() => {
+  try {
+    const s = require("node:sea");
+    return s.isSea() ? s : null;
+  } catch {
+    return null;
+  }
+})();
+const readApp = (f) =>
+  sea ? sea.getAsset(f, "utf8") : fs.readFileSync(path.join(__dirname, "app", f), "utf8");
 const asset = (f, type) => ({ body: readApp(f), type });
 const PUBLIC_ASSETS = { "/login.css": asset("login.css", "text/css; charset=utf-8") };
 const PRIVATE_ASSETS = {
@@ -610,29 +619,14 @@ const selfSignedCert = () => {
   adoptLegacyCert(dir, san);
   if (!fs.existsSync(certPath) || !fs.existsSync(keyPath)) {
     fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
-    execFileSync(
-      "openssl",
-      [
-        "req",
-        "-x509",
-        "-newkey",
-        "ec",
-        "-pkeyopt",
-        "ec_paramgen_curve:prime256v1",
-        "-nodes",
-        "-days",
-        CERT_DAYS,
-        "-subj",
-        "/CN=Tether (local)",
-        "-addext",
-        "subjectAltName=" + san,
-        "-keyout",
-        keyPath,
-        "-out",
-        certPath,
-      ],
-      { stdio: "ignore" }
-    );
+    const { cert, key } = createSelfSignedCert({
+      commonName: "Tether (local)",
+      dns: ["localhost"],
+      ips: ["127.0.0.1", ...lanIps()],
+      days: CERT_DAYS,
+    });
+    fs.writeFileSync(certPath, cert);
+    fs.writeFileSync(keyPath, key, { mode: 0o600 });
     fs.chmodSync(keyPath, 0o600);
   }
   return { cert: fs.readFileSync(certPath), key: fs.readFileSync(keyPath) };
@@ -648,8 +642,10 @@ const tlsOptions = () => {
     return selfSignedCert();
   } catch {
     console.warn(
-      "Could not create a certificate (is openssl installed?), so Tether is running over plain HTTP.\n" +
-        "Chat and files work; calls and voice notes need HTTPS. Install openssl, or set TETHER_CERT and TETHER_KEY.\n"
+      "Could not create a certificate in " +
+        CERT_DIR +
+        ", so Tether is running over plain HTTP.\n" +
+        "Chat and files work; calls and voice notes need HTTPS. Set TETHER_CERT and TETHER_KEY to use your own.\n"
     );
     return null;
   }

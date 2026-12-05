@@ -1,0 +1,83 @@
+name: Release binaries
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node scripts/build-binaries.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: binaries
+          path: |
+            dist/*.tar.gz
+            dist/*.zip
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+
+  smoke:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-latest, target: macos-arm64, ext: tar.gz }
+          - { os: ubuntu-latest, target: linux-x64, ext: tar.gz }
+          - { os: ubuntu-24.04-arm, target: linux-arm64, ext: tar.gz }
+          - { os: windows-latest, target: windows-x64, ext: zip }
+          - { os: windows-11-arm, target: windows-arm64, ext: zip }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: binaries
+      - name: Unpack
+        run: |
+          if [ "${{ matrix.ext }}" = zip ]; then 7z x -y "tether-${{ matrix.target }}.zip" > /dev/null
+          else tar -xzf "tether-${{ matrix.target }}.tar.gz"; fi
+      - name: Start Tether and load the page over HTTPS
+        run: |
+          cd "tether-${{ matrix.target }}"
+          exe=./tether; [ -f tether.exe ] && exe=./tether.exe
+          "$exe" > out.log 2>&1 &
+          for i in $(seq 1 30); do
+            code=$(curl -sk -o /dev/null -w '%{http_code}' https://127.0.0.1:8787/ || true)
+            [ "$code" = 200 ] && break
+            sleep 1
+          done
+          cat out.log
+          [ "$code" = 200 ] || { echo "Expected 200 over HTTPS, got $code"; exit 1; }
+          if grep -q "plain HTTP" out.log; then echo "Fell back to HTTP"; exit 1; fi
+          curl -sk https://127.0.0.1:8787/ | grep -q "<h1>TETHER" || { echo "Login page missing"; exit 1; }
+
+  release:
+    needs: smoke
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: binaries
+      - name: Publish the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --title "Tether $GITHUB_REF_NAME" --generate-notes \
+            *.tar.gz *.zip SHA256SUMS.txt

@@ -64,10 +64,10 @@ Tether runs over HTTPS by default with a self-signed certificate, so traffic on 
 
 ## HTTPS
 
-- On first run Tether creates a self-signed certificate for `localhost` and the machine's LAN IPs (needs `openssl`, which macOS and Linux ship with), stored in `~/.tether/`.
+- On first run Tether creates a self-signed certificate for `localhost` and the machine's LAN IPs, stored in `~/.tether/`. It is made with Node's built-in crypto, so nothing else needs to be installed.
 - One certificate per network, kept across runs: each browser warns **once per network**, including after you switch Wi-Fi and come back.
 - The startup output shows the certificate fingerprint and how to get past the warning in Chrome, Safari and Firefox.
-- No `openssl`? Tether falls back to plain HTTP: chat and files work, calls and voice notes don't.
+- If `~/.tether/` can't be written, Tether falls back to plain HTTP: chat and files work, calls and voice notes don't.
 - Have a certificate the devices already trust (for example from [mkcert](https://github.com/FiloSottile/mkcert))? `TETHER_CERT=cert.pem TETHER_KEY=key.pem npx github:karantrehan3/tether`
 - `--http` turns HTTPS off.
 
