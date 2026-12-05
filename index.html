@@ -1397,6 +1397,41 @@
       :root[data-theme="dark"] .when-light {
         display: none;
       }
+      .uses {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1rem;
+      }
+      .use {
+        padding: 1.3rem 1.4rem;
+        border: 2px solid var(--edge);
+        border-radius: 1rem;
+        background: var(--paper);
+        box-shadow: var(--hard-sm);
+        transition: transform var(--dur) var(--ease);
+      }
+      .use:hover {
+        transform: translate(-2px, -2px);
+      }
+      .use h3 {
+        margin: 0 0 0.45rem;
+        font-size: 1.05rem;
+      }
+      .use p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.95rem;
+      }
+      @media (max-width: 900px) {
+        .uses {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+      @media (max-width: 600px) {
+        .uses {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
     </style>
   </head>
   <body>
@@ -2059,6 +2094,52 @@
                 Nothing to <code>npm install</code>.
               </p>
               <div class="visual"><span class="big">0</span> <code>node_modules</code></div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="uses" aria-labelledby="uses-title">
+        <div class="wrap">
+          <p class="kicker">When you'd reach for it</p>
+          <h2 id="uses-title">One link on the Wi-Fi. <em>No contacts, no cloud.</em></h2>
+          <div class="uses">
+            <article class="use reveal">
+              <h3>Phone to laptop, without texting yourself</h3>
+              <p>
+                Get a photo, an OTP or a link onto your laptop without sending it to yourself on
+                WhatsApp or by email.
+              </p>
+            </article>
+            <article class="use reveal">
+              <h3>Everyone in the room</h3>
+              <p>
+                Pin the link and code on a whiteboard or a café table. Anyone on the Wi-Fi joins,
+                with no numbers swapped and no contacts added.
+              </p>
+            </article>
+            <article class="use reveal">
+              <h3>Workshops and meetings</h3>
+              <p>The person presenting drops slides, code and links to the whole room at once.</p>
+            </article>
+            <article class="use reveal">
+              <h3>Files too big for chat apps</h3>
+              <p>
+                Videos and builds stream straight from one device to another, with no size limit and
+                no upload to a cloud.
+              </p>
+            </article>
+            <article class="use reveal">
+              <h3>Across every OS</h3>
+              <p>
+                iPhone to Windows, Android to Mac: the pairs AirDrop and Nearby Share leave out.
+              </p>
+            </article>
+            <article class="use reveal">
+              <h3>Wi-Fi with no internet</h3>
+              <p>
+                On a hotspot or an offline network, chat, files and calls still go device to device.
+              </p>
             </article>
           </div>
         </div>
