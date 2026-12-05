@@ -59,7 +59,7 @@ const securityHeaders = (nonce) => ({
   ].join("; "),
   "X-Content-Type-Options": "nosniff",
   "X-Frame-Options": "DENY",
-  "Referrer-Policy": "no-referrer",
+  "Referrer-Policy": "same-origin",
   "Cross-Origin-Opener-Policy": "same-origin",
   "Cross-Origin-Resource-Policy": "same-origin",
   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
@@ -89,7 +89,10 @@ const allowedHost = (host = "") => {
   );
 };
 
+// Browsers send Sec-Fetch-Site on every request; fall back to Origin for older clients and curl
 const sameOrigin = (req) => {
+  const site = req.headers["sec-fetch-site"];
+  if (site) return site === "same-origin" || site === "none";
   const origin = req.headers.origin;
   if (!origin) return true;
   try {
