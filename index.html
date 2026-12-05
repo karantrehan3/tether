@@ -7,15 +7,15 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"
     />
-    <title>Tether: chat, call and share files with every device on your Wi-Fi</title>
+    <title>Tether: send files, links and photos to every device on your Wi-Fi</title>
     <meta
       name="description"
-      content="One command turns any laptop into a private chat for every device on your Wi-Fi: Markdown messages, photos, voice notes, files of any size, and voice and video calls. Nothing to install on the other devices, zero dependencies."
+      content="One command turns any laptop into a private room for every device on your Wi-Fi: send links, notes, photos and files of any size between phones and computers, across every OS. No accounts, no cloud, nothing to install on the other devices."
     />
     <meta property="og:title" content="Tether: the group chat that lives on your Wi-Fi" />
     <meta
       property="og:description"
-      content="Messages, photos, voice notes, files and video calls between every device on your Wi-Fi. One command, zero dependencies, nothing stored."
+      content="Links, notes, photos and files of any size between every device on your Wi-Fi. One command, no accounts, nothing stored."
     />
     <meta property="og:type" content="website" />
     <meta name="theme-color" content="#f4f1ea" />
@@ -404,84 +404,6 @@
         border-radius: 0 0 1rem 1rem;
         background: var(--paper);
       }
-      .callui {
-        display: grid;
-        grid-template-rows: auto 1fr auto;
-        height: 100%;
-        border-radius: 0.5rem;
-        background: #1d1b18;
-        color: #f4f1ea;
-        overflow: hidden;
-      }
-      .callui header {
-        display: flex;
-        justify-content: space-between;
-        padding: 0.45rem 0.7rem;
-        font: 0.68rem var(--mono);
-        opacity: 0.85;
-      }
-      .callui .live {
-        color: #8ce99a;
-      }
-      .tiles {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 0.35rem;
-        padding: 0 0.45rem;
-        min-height: 0;
-      }
-      .tile {
-        position: relative;
-        border-radius: 0.45rem;
-        overflow: hidden;
-        background: var(--g);
-      }
-      .tile::before {
-        content: "";
-        position: absolute;
-        left: 50%;
-        bottom: -12%;
-        width: 46%;
-        aspect-ratio: 1;
-        border-radius: 50% 50% 0 0;
-        background: rgb(255 255 255 / 22%);
-        transform: translateX(-50%);
-        box-shadow: 0 -3.4rem 0 -1.2rem rgb(255 255 255 / 28%);
-      }
-      .tile span {
-        position: absolute;
-        left: 0.4rem;
-        bottom: 0.3rem;
-        padding: 0.05rem 0.4rem;
-        border-radius: 0.3rem;
-        background: rgb(0 0 0 / 45%);
-        font: 0.6rem var(--mono);
-      }
-      .tile.speaking {
-        outline: 2px solid #8ce99a;
-        outline-offset: -2px;
-      }
-      .controls {
-        display: flex;
-        justify-content: center;
-        gap: 0.45rem;
-        padding: 0.5rem;
-      }
-      .controls i {
-        display: grid;
-        place-items: center;
-        width: 1.9rem;
-        height: 1.9rem;
-        border-radius: 50%;
-        background: #3d3833;
-      }
-      .controls i.end {
-        background: #c92a2a;
-      }
-      .controls .ic {
-        width: 0.85rem;
-        height: 0.85rem;
-      }
       .phone {
         position: absolute;
         left: 0;
@@ -607,25 +529,6 @@
         color: #fff;
         text-shadow: 0 1px 2px rgb(0 0 0 / 60%);
       }
-      .b.voice .row {
-        display: flex;
-        align-items: center;
-        gap: 0.35rem;
-        width: 8.5rem;
-      }
-      .b.voice .pl {
-        display: grid;
-        place-items: center;
-        width: 1.25rem;
-        height: 1.25rem;
-        border-radius: 50%;
-        background: #1d1b18;
-        color: #fff;
-      }
-      .b.voice .pl .ic {
-        width: 0.5rem;
-        height: 0.5rem;
-      }
       .wave {
         display: flex;
         flex: 1;
@@ -677,24 +580,6 @@
       .lc .t {
         font-weight: 700;
         padding-top: 0;
-      }
-      .chip {
-        align-self: center;
-        display: inline-flex;
-        align-items: center;
-        gap: 0.3rem;
-        padding: 0.2rem 0.5rem;
-        border: 1.2px solid #1d1b18;
-        border-radius: 0.4rem;
-        background: #fffdf8;
-        box-shadow: 1.5px 1.5px 0 #1d1b18;
-        font: 0.52rem var(--mono);
-        animation: pop 380ms var(--ease) both;
-      }
-      .chip .ic {
-        width: 0.7rem;
-        height: 0.7rem;
-        color: #d9480f;
       }
       .typing {
         align-self: flex-start;
@@ -790,6 +675,14 @@
       @keyframes float {
         50% {
           transform: translateY(-6px);
+        }
+      }
+      @media (max-width: 560px) {
+        .d-feed {
+          padding-left: 55%;
+        }
+        .d-img {
+          width: 4.6rem;
         }
       }
       @media (max-width: 560px) {
@@ -922,35 +815,6 @@
         text-transform: uppercase;
         letter-spacing: 0.08em;
       }
-      .call-split {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 1.5rem;
-        align-items: end;
-      }
-      .mini-call {
-        position: relative;
-        aspect-ratio: 4 / 3;
-        border-radius: 0.7rem;
-        background: linear-gradient(160deg, #364fc7, #1d2b64);
-        overflow: hidden;
-      }
-      .mini-call .pip {
-        position: absolute;
-        right: 0.6rem;
-        top: 0.6rem;
-        width: 30%;
-        aspect-ratio: 3 / 4;
-        border: 2px solid #f4f1ea;
-        border-radius: 0.5rem;
-        background: linear-gradient(160deg, #f08c00, #c92a2a);
-        animation: drift 7s ease-in-out infinite;
-      }
-      .mini-call .controls {
-        position: absolute;
-        inset: auto 0 0;
-        color: #f4f1ea;
-      }
       @keyframes drift {
         50% {
           transform: translate(-60%, 30%);
@@ -987,10 +851,14 @@
         border-radius: 999px;
       }
       .rec .wave {
+        justify-content: space-between;
         height: 1.8rem;
         gap: 2px;
       }
       .rec .wave i {
+        flex: 0 0 3px;
+        min-height: 4px;
+        border-radius: 2px;
         --h: 0;
         background: currentColor;
         animation: eq 1.1s ease-in-out infinite alternate;
@@ -1013,6 +881,16 @@
         border-radius: 50%;
         background: #fff;
         color: var(--accent);
+      }
+      .card:not(.hot) .rec {
+        color: var(--accent);
+      }
+      .card:not(.hot) .rec .pl {
+        background: var(--accent);
+        color: #fff;
+      }
+      .card:not(.hot) .rec b {
+        color: var(--ink, inherit);
       }
       .steps-inline {
         display: flex;
@@ -1117,9 +995,6 @@
         .w7,
         .w5 {
           grid-column: span 6;
-        }
-        .call-split {
-          grid-template-columns: 1fr;
         }
       }
       @media (max-width: 640px) {
@@ -1499,6 +1374,95 @@
           grid-column: 1 / -1;
         }
       }
+      .deskui {
+        display: grid;
+        grid-template-rows: auto 1fr;
+        height: 100%;
+        border-radius: 0.5rem;
+        background: #f4f1ea;
+        color: #1d1b18;
+        overflow: hidden;
+      }
+      .deskui header {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.4rem 0.6rem;
+        border-bottom: 1.5px solid #1d1b18;
+        font: 0.62rem var(--mono);
+      }
+      .deskui header .mark {
+        display: grid;
+        place-items: center;
+        width: 1.1rem;
+        height: 1.1rem;
+        border-radius: 50%;
+        background: #d9480f;
+        color: #fff;
+        font: 800 0.55rem var(--mono);
+      }
+      .deskui header small {
+        margin-left: auto;
+        color: #2b8a3e;
+      }
+      .d-feed {
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        gap: 0.35rem;
+        padding: 0.5rem 0.6rem 0.5rem 46%;
+        min-height: 0;
+      }
+      .d-b {
+        align-self: flex-start;
+        max-width: 100%;
+        padding: 0.3rem 0.45rem;
+        border: 1.5px solid #1d1b18;
+        border-radius: 0.5rem;
+        background: #fffdf8;
+        box-shadow: 1.5px 1.5px 0 #1d1b18;
+        font: 0.62rem/1.3 var(--sans);
+      }
+      .d-b .who {
+        display: block;
+        margin-bottom: 0.15rem;
+        color: #2b8a3e;
+        font: 700 0.55rem var(--mono);
+      }
+      .d-b.doc .who {
+        color: #5f3dc4;
+      }
+      .d-b.me {
+        align-self: flex-end;
+        background: #ffe8cc;
+      }
+      .d-img {
+        display: block;
+        width: 6.2rem;
+        aspect-ratio: 4 / 3;
+        border-radius: 0.3rem;
+        background: linear-gradient(170deg, #ffb56b 0 42%, #364fc7 42%);
+      }
+      .d-doc {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+      }
+      .d-doc b {
+        display: block;
+        font: 700 0.6rem var(--mono);
+      }
+      .d-doc small {
+        display: block;
+        color: #8a8378;
+        font-size: 0.52rem;
+      }
+      .d-doc .ic {
+        width: 0.9rem;
+        height: 0.9rem;
+        flex: none;
+        color: #d9480f;
+      }
     </style>
   </head>
   <body>
@@ -1583,11 +1547,10 @@
               The group chat that <em>lives</em> on your <span class="marker">Wi&#8209;Fi.</span>
             </h1>
             <p class="lede">
-              Run one command on a laptop and every phone and computer on the same network can
-              <strong
-                >message, send photos and voice notes, share files of any size, and call each
-                other</strong
-              >. Nothing to install on the other devices, and nothing leaves your network.
+              Run one command on a laptop and every phone and computer on the same Wi-Fi can
+              <strong>pass links, notes, photos and files of any size</strong> to each other. No
+              accounts, no cables, no sending things to yourself, and nothing to install on the
+              other devices.
             </p>
             <div class="cmd">
               <span class="ps" aria-hidden="true">$</span>
@@ -1653,8 +1616,8 @@
                 <dd>~48 KB</dd>
               </div>
               <div>
-                <dt>people per call</dt>
-                <dd>6</dd>
+                <dt>file size limit</dt>
+                <dd>none</dd>
               </div>
               <div>
                 <dt>bytes stored on host</dt>
@@ -1666,124 +1629,46 @@
           <div class="stage" aria-hidden="true">
             <div class="laptop">
               <div class="screen">
-                <div class="callui">
-                  <header>
-                    <span>Video call &#183; 4 people</span><span class="live">&#9679; 12:48</span>
-                  </header>
-                  <div class="tiles">
-                    <div
-                      class="tile speaking"
-                      style="--g: linear-gradient(160deg, #f08c00, #c92a2a)"
-                    >
-                      <span>Mira</span>
+                <div class="deskui">
+                  <header><span class="mark">T</span><b>TETHER</b><small>5 online</small></header>
+                  <div class="d-feed">
+                    <div class="d-b pic">
+                      <span class="who">Mira</span><span class="d-img"></span>
                     </div>
-                    <div class="tile" style="--g: linear-gradient(160deg, #364fc7, #1d2b64)">
-                      <span>Dev</span>
+                    <div class="d-b doc">
+                      <span class="who">Sam</span>
+                      <span class="d-doc"
+                        ><svg
+                          class="ic"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path
+                            d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"
+                          />
+                          <path d="M14 2v6h6" /></svg
+                        ><span><b>build-2.4.apk</b><small>148 MB · tap to download</small></span
+                        ><svg
+                          class="ic"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                          <path d="m7 10 5 5 5-5" />
+                          <path d="M12 15V3" /></svg
+                      ></span>
                     </div>
-                    <div class="tile" style="--g: linear-gradient(160deg, #2b8a3e, #0b4a2a)">
-                      <span>Sam</span>
-                    </div>
-                    <div class="tile" style="--g: linear-gradient(160deg, #ae3ec9, #5f1f7a)">
-                      <span>You</span>
-                    </div>
-                  </div>
-                  <div class="controls">
-                    <i
-                      ><svg
-                        class="ic"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        aria-hidden="true"
-                      >
-                        <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
-                        <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-                        <line x1="12" x2="12" y1="19" y2="22" /></svg></i
-                    ><i
-                      ><svg
-                        class="ic"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        aria-hidden="true"
-                      >
-                        <path
-                          d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"
-                        />
-                        <rect x="2" y="6" width="14" height="12" rx="2" /></svg></i
-                    ><i
-                      ><svg
-                        class="ic"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        aria-hidden="true"
-                      >
-                        <path d="M11 19H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5" />
-                        <path d="M13 5h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5" />
-                        <circle cx="12" cy="12" r="3" />
-                        <path d="m18 22-3-3 3-3" />
-                        <path d="m6 2 3 3-3 3" /></svg></i
-                    ><i
-                      ><svg
-                        class="ic"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        aria-hidden="true"
-                      >
-                        <path
-                          d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12z"
-                        />
-                        <line x1="6" x2="18" y1="6" y2="6" />
-                        <line x1="12" x2="12" y1="12" y2="12" /></svg></i
-                    ><i
-                      ><svg
-                        class="ic"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        aria-hidden="true"
-                      >
-                        <path d="M13 3H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-3" />
-                        <path d="M8 21h8" />
-                        <path d="M12 17v4" />
-                        <path d="m17 8 5-5" />
-                        <path d="M17 3h5v5" /></svg></i
-                    ><i class="end"
-                      ><svg
-                        class="ic"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        aria-hidden="true"
-                      >
-                        <path
-                          d="M10.1 13.9a14 14 0 0 0 3.732 2.668 1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2 18 18 0 0 1-12.728-5.272"
-                        />
-                        <path d="M22 2 2 22" />
-                        <path
-                          d="M4.76 13.582A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 .244.473"
-                        /></svg
-                    ></i>
+                    <div class="d-b me">got both, thanks 🙌</div>
                   </div>
                 </div>
               </div>
@@ -1802,18 +1687,18 @@
                   stroke-linejoin="round"
                   aria-hidden="true"
                 >
-                  <path
-                    d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"
-                  /></svg
+                  <rect width="18" height="18" x="3" y="3" rx="2" />
+                  <circle cx="9" cy="9" r="2" />
+                  <path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21" /></svg
               ></span>
-              <span><b>Mira</b> started a video call<br /><small>tap to join</small></span>
+              <span><b>Mira</b> sent a photo<br /><small>straight from her phone</small></span>
             </div>
 
             <div class="phone">
               <div class="phone-screen">
                 <div class="p-top">
                   <span class="mark">T</span>
-                  <span><b>TETHER</b><small id="pSub">4 online</small></span>
+                  <span><b>TETHER</b><small id="pSub">5 online</small></span>
                   <span class="sp"></span
                   ><svg
                     class="ic"
@@ -1885,183 +1770,15 @@
       <section id="features" aria-labelledby="features-title">
         <div class="wrap">
           <p class="kicker">What you get</p>
-          <h2 id="features-title">Everything you'd open WhatsApp for, <em>minus the cloud.</em></h2>
+          <h2 id="features-title">The stuff you send to yourself, <em>without the detour.</em></h2>
           <div class="bento">
             <article class="card dark w7 reveal">
-              <span class="tag">WebRTC</span>
-              <h3>Voice and video calls, device to device</h3>
-              <div class="call-split">
-                <div>
-                  <p>
-                    Audio and video go straight between devices on the Wi-Fi. The host only passes
-                    along the setup messages.
-                  </p>
-                  <ul>
-                    <li>Up to 6 people, voice or video</li>
-                    <li>Flip to the back camera, turn on the flashlight</li>
-                    <li>Share your screen, sent sharp at 30 fps</li>
-                    <li>
-                      Hold the phone to your ear like a normal call, or switch to speaker (where the
-                      browser allows it)
-                    </li>
-                    <li>
-                      A gentle chime tells the chat a call started, and the call is logged with who
-                      joined
-                    </li>
-                  </ul>
-                </div>
-                <div class="mini-call">
-                  <div class="pip"></div>
-                  <div class="controls">
-                    <i
-                      ><svg
-                        class="ic"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        aria-hidden="true"
-                      >
-                        <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
-                        <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-                        <line x1="12" x2="12" y1="19" y2="22" /></svg></i
-                    ><i
-                      ><svg
-                        class="ic"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        aria-hidden="true"
-                      >
-                        <path d="M6 8.5a6.5 6.5 0 1 1 13 0c0 6-6 6-6 10a3.5 3.5 0 1 1-7 0" />
-                        <path d="M15 8.5a2.5 2.5 0 0 0-5 0v1a2 2 0 1 1 0 4" /></svg></i
-                    ><i
-                      ><svg
-                        class="ic"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        aria-hidden="true"
-                      >
-                        <path d="M11 19H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5" />
-                        <path d="M13 5h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5" />
-                        <circle cx="12" cy="12" r="3" />
-                        <path d="m18 22-3-3 3-3" />
-                        <path d="m6 2 3 3-3 3" /></svg></i
-                    ><i class="end"
-                      ><svg
-                        class="ic"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        aria-hidden="true"
-                      >
-                        <path
-                          d="M10.1 13.9a14 14 0 0 0 3.732 2.668 1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2 18 18 0 0 1-12.728-5.272"
-                        />
-                        <path d="M22 2 2 22" />
-                        <path
-                          d="M4.76 13.582A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 .244.473"
-                        /></svg
-                    ></i>
-                  </div>
-                </div>
-              </div>
-            </article>
-
-            <article class="card hot w5 reveal">
-              <span class="tag">Voice notes</span>
-              <h3>Tap to talk, listen before you send</h3>
-              <p>
-                Record, stop, and replay it to check it before sending. Or just send it straight
-                away.
-              </p>
-              <div class="visual">
-                <div class="rec">
-                  <span class="pl"
-                    ><svg
-                      class="ic"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      aria-hidden="true"
-                    >
-                      <polygon points="6 3 20 12 6 21 6 3" fill="currentColor" /></svg
-                  ></span>
-                  <span class="wave"
-                    ><i style="--v: 31%; --i: 0"></i><i style="--v: 100%; --i: 1"></i
-                    ><i style="--v: 29%; --i: 2"></i><i style="--v: 98%; --i: 3"></i
-                    ><i style="--v: 49%; --i: 4"></i><i style="--v: 90%; --i: 5"></i
-                    ><i style="--v: 67%; --i: 6"></i><i style="--v: 78%; --i: 7"></i
-                    ><i style="--v: 82%; --i: 8"></i><i style="--v: 62%; --i: 9"></i
-                    ><i style="--v: 93%; --i: 10"></i><i style="--v: 43%; --i: 11"></i
-                    ><i style="--v: 99%; --i: 12"></i><i style="--v: 23%; --i: 13"></i
-                    ><i style="--v: 100%; --i: 14"></i><i style="--v: 38%; --i: 15"></i
-                    ><i style="--v: 95%; --i: 16"></i><i style="--v: 57%; --i: 17"></i
-                    ><i style="--v: 85%; --i: 18"></i><i style="--v: 74%; --i: 19"></i
-                    ><i style="--v: 71%; --i: 20"></i><i style="--v: 87%; --i: 21"></i
-                    ><i style="--v: 54%; --i: 22"></i><i style="--v: 96%; --i: 23"></i
-                    ><i style="--v: 35%; --i: 24"></i><i style="--v: 100%; --i: 25"></i
-                    ><i style="--v: 26%; --i: 26"></i><i style="--v: 98%; --i: 27"></i
-                    ><i style="--v: 46%; --i: 28"></i><i style="--v: 92%; --i: 29"></i
-                    ><i style="--v: 65%; --i: 30"></i><i style="--v: 80%; --i: 31"></i
-                    ><i style="--v: 80%; --i: 32"></i><i style="--v: 65%; --i: 33"></i
-                  ></span>
-                  <b>0:07</b>
-                </div>
-                <div class="steps-inline">
-                  <span>Record</span><span>Review</span><span>Send</span>
-                </div>
-              </div>
-            </article>
-
-            <article class="card w5 reveal">
-              <h3>Photos that look like photos</h3>
-              <p>
-                Each photo shows at its own shape straight away, with a small preview that stays
-                even after the sender leaves. Tap for full screen, then swipe through every photo in
-                the chat.
-              </p>
-              <div class="visual photos">
-                <div
-                  style="
-                    --f: 1.4;
-                    --ar: 4 / 3;
-                    --g: linear-gradient(170deg, #ffb56b 0 40%, #364fc7 40%);
-                  "
-                  data-t="09:12"
-                ></div>
-                <div
-                  style="--f: 0.8; --ar: 3 / 4.6; --g: linear-gradient(160deg, #2b8a3e, #0b4a2a)"
-                  data-t="09:13"
-                ></div>
-                <div
-                  style="--f: 1; --ar: 1; --g: linear-gradient(135deg, #e64980, #f08c00)"
-                  data-t="09:14"
-                ></div>
-              </div>
-            </article>
-
-            <article class="card w7 reveal">
               <span class="tag">Any size</span>
-              <h3>Files go straight through. The host keeps nothing.</h3>
+              <h3>Big files, straight across the room.</h3>
               <p>
                 A file stays on the sender's device until someone opens it, then streams through the
-                host to them. Nothing is written to disk, and there is no size limit.
+                host to them. Nothing is uploaded, nothing is written to disk, and there is no size
+                limit.
               </p>
               <div class="visual pipe">
                 <span class="node"
@@ -2117,23 +1834,40 @@
               </div>
             </article>
 
-            <article class="card reveal">
-              <h3>Link previews for nearly anything</h3>
-              <p>Paste a link and the chat shows a card for it. Video links get a play badge.</p>
-              <div class="visual providers">
-                <span>YouTube</span><span>Vimeo</span><span>X</span><span>Spotify</span
-                ><span>SoundCloud</span><span>TikTok</span><span>Reddit</span
-                ><span>any page with a preview</span>
+            <article class="card hot w5 reveal">
+              <h3>Photos that arrive as photos</h3>
+              <p>
+                Not squashed, not renamed, not compressed into mush. Tap for full screen, then swipe
+                through every photo in the chat.
+              </p>
+              <div class="visual photos">
+                <div
+                  style="
+                    --f: 1.4;
+                    --ar: 4 / 3;
+                    --g: linear-gradient(170deg, #ffb56b 0 40%, #364fc7 40%);
+                  "
+                  data-t="09:12"
+                ></div>
+                <div
+                  style="--f: 0.8; --ar: 3 / 4.6; --g: linear-gradient(160deg, #2b8a3e, #0b4a2a)"
+                  data-t="09:13"
+                ></div>
+                <div
+                  style="--f: 1; --ar: 1; --g: linear-gradient(135deg, #e64980, #f08c00)"
+                  data-t="09:14"
+                ></div>
               </div>
             </article>
 
-            <article class="card reveal">
-              <h3>A chat that behaves</h3>
+            <article class="card w5 reveal">
+              <h3>Code and notes, exactly as typed</h3>
               <p>
-                Markdown and code blocks, typing dots, edits, and deletes that leave a note behind.
+                Markdown and code blocks with a copy button, so a command or a config lands on the
+                other machine character for character. Edit or delete if you got it wrong.
               </p>
               <div class="visual stack">
-                <code>```js deploy(&quot;friday&quot;) ```</code>
+                <code>ssh pi@192.168.1.40 -p 2222</code>
                 <span class="dots" aria-label="typing"><i></i><i></i><i></i></span>
                 <span class="gone"
                   ><svg
@@ -2152,6 +1886,70 @@
                   This message was deleted</span
                 >
               </div>
+            </article>
+
+            <article class="card w7 reveal">
+              <span class="tag">Voice</span>
+              <h3>A voice note when typing is slower</h3>
+              <p>
+                Record, listen back, then send. Handy when your hands are full or the note is long.
+              </p>
+              <div class="visual">
+                <div class="rec">
+                  <span class="pl"
+                    ><svg
+                      class="ic"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <polygon points="6 3 20 12 6 21 6 3" fill="currentColor" /></svg
+                  ></span>
+                  <span class="wave"
+                    ><i style="--v: 31%; --i: 0"></i><i style="--v: 100%; --i: 1"></i
+                    ><i style="--v: 29%; --i: 2"></i><i style="--v: 98%; --i: 3"></i
+                    ><i style="--v: 49%; --i: 4"></i><i style="--v: 90%; --i: 5"></i
+                    ><i style="--v: 67%; --i: 6"></i><i style="--v: 78%; --i: 7"></i
+                    ><i style="--v: 82%; --i: 8"></i><i style="--v: 62%; --i: 9"></i
+                    ><i style="--v: 93%; --i: 10"></i><i style="--v: 43%; --i: 11"></i
+                    ><i style="--v: 99%; --i: 12"></i><i style="--v: 23%; --i: 13"></i
+                    ><i style="--v: 100%; --i: 14"></i><i style="--v: 38%; --i: 15"></i
+                    ><i style="--v: 95%; --i: 16"></i><i style="--v: 57%; --i: 17"></i
+                    ><i style="--v: 85%; --i: 18"></i><i style="--v: 74%; --i: 19"></i
+                    ><i style="--v: 71%; --i: 20"></i><i style="--v: 87%; --i: 21"></i
+                    ><i style="--v: 54%; --i: 22"></i><i style="--v: 96%; --i: 23"></i
+                    ><i style="--v: 35%; --i: 24"></i><i style="--v: 100%; --i: 25"></i
+                    ><i style="--v: 26%; --i: 26"></i><i style="--v: 98%; --i: 27"></i
+                    ><i style="--v: 46%; --i: 28"></i><i style="--v: 92%; --i: 29"></i
+                    ><i style="--v: 65%; --i: 30"></i><i style="--v: 80%; --i: 31"></i
+                    ><i style="--v: 80%; --i: 32"></i><i style="--v: 65%; --i: 33"></i
+                  ></span>
+                  <b>0:07</b>
+                </div>
+                <div class="steps-inline">
+                  <span>Record</span><span>Review</span><span>Send</span>
+                </div>
+              </div>
+            </article>
+
+            <article class="card reveal">
+              <h3>Links open as cards</h3>
+              <p>Paste a link and everyone sees what it is before they tap it.</p>
+              <div class="visual providers">
+                <span>YouTube</span><span>Vimeo</span><span>X</span><span>Spotify</span
+                ><span>SoundCloud</span><span>TikTok</span><span>Reddit</span
+                ><span>any page with a preview</span>
+              </div>
+            </article>
+
+            <article class="card reveal">
+              <h3>Nothing to sign up for</h3>
+              <p>No accounts, no phone numbers, no app store. Pick a name and you are in.</p>
+              <div class="visual"><span class="big">0</span> <code>accounts</code></div>
             </article>
 
             <article class="card reveal">
@@ -2205,7 +2003,8 @@
             <article class="use reveal">
               <h3>Wi-Fi with no internet</h3>
               <p>
-                On a hotspot or an offline network, chat, files and calls still go device to device.
+                On a phone hotspot or an offline network, messages and files still go device to
+                device.
               </p>
             </article>
           </div>
@@ -2225,10 +2024,10 @@
               </dd>
             </div>
             <div>
-              <dt>Calls stay between you</dt>
+              <dt>Gone when you stop it</dt>
               <dd>
-                Call audio and video are end-to-end encrypted between devices (DTLS-SRTP). The host
-                never sees them.
+                Messages live in memory only and files are never written to disk, so closing Tether
+                leaves nothing behind.
               </dd>
             </div>
             <div>
@@ -2263,7 +2062,7 @@
               <dt>Locked to your network</dt>
               <dd>
                 Origin checks on every request, DNS-rebinding protection, and rate limits on
-                messages, files and calls.
+                messages, files and downloads.
               </dd>
             </div>
             <div>
@@ -2462,9 +2261,9 @@ sender ──<b>offer</b>──▶ host ──▶ "photo.jpg" appears for everyo
 reader ──<b>GET</b>──▶ host ──<b>pull</b>──▶ sender ══<b>bytes</b>══▶ host ══▶ reader</pre>
             </div>
             <div class="lane reveal">
-              <h3>Calls<small>WebRTC, peer to peer</small></h3>
-              <pre>phone ◀──<b>setup via host</b>──▶ laptop
-phone ◀════<b>audio + video, direct</b>════▶ laptop   (no STUN, no TURN, no internet)</pre>
+              <h3>Joining<small>one code per run</small></h3>
+              <pre>phone ──<b>link + code</b>──▶ host ──<b>session cookie</b>──▶ you're in
+wrong code ×5 ──▶ host makes them wait a minute</pre>
             </div>
           </div>
         </div>
@@ -2533,14 +2332,6 @@ phone ◀════<b>audio + video, direct</b>════▶ laptop   (no ST
               </p>
             </details>
             <details>
-              <summary>Does the earpiece mode work on iPhone?</summary>
-              <p>
-                It works where the browser lets a page choose between earpiece and speaker, such as
-                Chrome on Android. Where it can't, the browser picks the output itself and the
-                toggle is hidden.
-              </p>
-            </details>
-            <details>
               <summary>How do I keep the same code between runs?</summary>
               <p>
                 Set <code>TETHER_CODE</code>, for example <code>TETHER_CODE=FAMILY01</code>. Devices
@@ -2571,6 +2362,7 @@ phone ◀════<b>audio + video, direct</b>════▶ laptop   (no ST
         var MAX_VISIBLE = 7;
         var reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
         var ICON = {
+          file: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" /><path d="M14 2v6h6" /></svg>',
           play: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3" fill="currentColor"/></svg>',
           video:
             '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg>',
@@ -2659,34 +2451,23 @@ phone ◀════<b>audio + video, direct</b>════▶ laptop   (no ST
             return finish(b);
           },
           function () {
-            var b = bubble("", true, 0, "09:13");
-            b.className += " voice";
-            var row = make("span", "row");
-            var pl = make("span", "pl");
-            pl.innerHTML = ICON.play; // static icon markup from this page
-            row.append(pl, waveBars(), make("span", "", "0:07"));
-            b.append(row);
-            return finish(b);
-          },
-          function () {
             var b = bubble("Sam", false, 280, "09:14");
             b.className += " link";
             var card = make("span", "lc");
             var th = make("span", "th");
-            th.innerHTML = ICON.play;
+            th.innerHTML = ICON.file;
             card.append(
               th,
-              make("span", "site", "youtube.com"),
-              make("span", "t", "Lo-fi beats to deploy to")
+              make("span", "site", "148 MB · tap to download"),
+              make("span", "t", "build-2.4.apk")
             );
             b.append(card);
             return finish(b);
           },
           function () {
-            var chip = make("div", "chip");
-            chip.innerHTML = ICON.video;
-            chip.append(document.createTextNode("Video call · 12:48 · 4 people joined"));
-            return chip;
+            var b = bubble("", true, 0, "09:14");
+            b.append(document.createTextNode("got both, thanks 🙌"));
+            return finish(b);
           },
         ];
 
@@ -2700,7 +2481,7 @@ phone ◀════<b>audio + video, direct</b>════▶ laptop   (no ST
             sub.textContent = "Mira is typing…";
             return t;
           }
-          sub.textContent = "4 online";
+          sub.textContent = "5 online";
           return step();
         };
 
