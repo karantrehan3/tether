@@ -20,6 +20,27 @@ Access code: K7QM2XPA
 Or open directly: https://192.168.1.3:8787/?k=K7QM2XPA
 ```
 
+No Node? Download Tether as a single app instead. It has everything built in:
+
+| OS      | Apple silicon / ARM                                                                                                    | Intel / AMD                                                                                                        |
+| ------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| macOS   | [tether-macos-arm64.tar.gz](https://github.com/karantrehan3/tether/releases/latest/download/tether-macos-arm64.tar.gz) | [tether-macos-x64.tar.gz](https://github.com/karantrehan3/tether/releases/latest/download/tether-macos-x64.tar.gz) |
+| Linux   | [tether-linux-arm64.tar.gz](https://github.com/karantrehan3/tether/releases/latest/download/tether-linux-arm64.tar.gz) | [tether-linux-x64.tar.gz](https://github.com/karantrehan3/tether/releases/latest/download/tether-linux-x64.tar.gz) |
+| Windows | [tether-windows-arm64.zip](https://github.com/karantrehan3/tether/releases/latest/download/tether-windows-arm64.zip)   | [tether-windows-x64.zip](https://github.com/karantrehan3/tether/releases/latest/download/tether-windows-x64.zip)   |
+
+- **Windows**: unzip and double-click `tether.exe`.
+  - SmartScreen may say it doesn't recognise the app: choose **More info**, then **Run anyway**.
+  - Allow it on **private networks** when Windows Firewall asks, or other devices can't reach it.
+- **macOS and Linux**: one line downloads and starts it (swap in your file name):
+
+  ```bash
+  curl -fsSL https://github.com/karantrehan3/tether/releases/latest/download/tether-macos-arm64.tar.gz | tar xz && ./tether-macos-arm64/tether
+  ```
+
+  - Downloaded through a browser instead? macOS blocks apps from unidentified developers, so allow it once in **System Settings > Privacy & Security > Open Anyway**.
+
+- The apps are not code-signed. Each release lists SHA-256 checksums in `SHA256SUMS.txt`.
+
 Or clone it:
 
 ```bash
@@ -118,6 +139,17 @@ index.html        GitHub Pages landing page
 - **No Wi-Fi?** Bluetooth isn't possible from a browser. Turn on a phone hotspot and run Tether on a laptop joined to it.
 - **Firewall**: on macOS, allow `node` to accept incoming connections when prompted.
 - **Tailscale**: if the host is on a tailnet, the `100.x` address it prints works from anywhere on your tailnet.
+
+## Building the apps
+
+```bash
+node scripts/build-binaries.js              # all six
+node scripts/build-binaries.js linux-x64    # or just some
+```
+
+- Runs on macOS (macOS apps need `codesign`). Output goes to `dist/`.
+- Uses [Node single executable applications](https://nodejs.org/api/single-executable-applications.html): the app is stamped into the official Node binary for each platform, downloaded from nodejs.org and checked against its SHA-256 list.
+- Pushing a `v*` tag runs the same build in GitHub Actions, starts each app on its own OS, and publishes the release.
 
 ## License
 
