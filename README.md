@@ -92,6 +92,7 @@ Tether runs over HTTPS by default with a self-signed certificate, so traffic on 
 - The startup output shows the certificate fingerprint and how to get past the warning in Chrome, Safari and Firefox.
 - If `~/.tether/` can't be written, Tether falls back to plain HTTP: chat and files work, calls and voice notes don't.
 - Have a certificate the devices already trust (for example from [mkcert](https://github.com/FiloSottile/mkcert))? `TETHER_CERT=cert.pem TETHER_KEY=key.pem npx github:karantrehan3/tether`
+- Typed the address without `https://`? The same port answers plain HTTP with a redirect to the HTTPS link, so it still opens.
 - `--http` turns HTTPS off.
 
 ## Configuration

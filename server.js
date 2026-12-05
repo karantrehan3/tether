@@ -3,6 +3,7 @@ const http = require("node:http");
 const https = require("node:https");
 const fs = require("node:fs");
 const path = require("node:path");
+const net = require("node:net");
 const os = require("node:os");
 const crypto = require("node:crypto");
 const { unfurl, firstUrl } = require("./unfurl");
@@ -664,6 +665,30 @@ const server = tls ? https.createServer(tls, handler) : http.createServer(handle
 server.headersTimeout = 10_000;
 server.requestTimeout = 0; // a streamed file can legitimately take minutes
 
+// With HTTPS on, the same port also answers plain HTTP with a redirect, so an address typed
+// without https:// still reaches the chat. The first byte tells them apart: TLS starts with 0x16.
+const TLS_HANDSHAKE = 0x16;
+const FIRST_BYTE_TIMEOUT_MS = 10_000;
+const redirector = http.createServer((req, res) => {
+  const host = req.headers.host || "";
+  if (!allowedHost(host)) return send(res, 421, "misdirected request");
+  send(res, 307, "", { Location: "https://" + host + req.url });
+});
+redirector.headersTimeout = 10_000;
+
+const acceptBoth = (socket) => {
+  socket.setTimeout(FIRST_BYTE_TIMEOUT_MS, () => socket.destroy());
+  socket.on("error", () => socket.destroy());
+  socket.once("data", (chunk) => {
+    socket.setTimeout(0);
+    socket.pause();
+    socket.unshift(chunk);
+    (chunk[0] === TLS_HANDSHAKE ? server : redirector).emit("connection", socket);
+    process.nextTick(() => socket.resume());
+  });
+};
+const listener = tls ? net.createServer(acceptBoth) : server;
+
 setInterval(() => {
   const now = Date.now();
   hits.forEach((v, k) => {
@@ -689,11 +714,11 @@ const onListening = (port) => {
 // machine simply become two separate rooms.
 const listen = (port, triesLeft) => {
   const onUp = () => {
-    server.off("error", onError);
+    listener.off("error", onError);
     onListening(port);
   };
   const onError = (err) => {
-    server.off("listening", onUp);
+    listener.off("listening", onUp);
     if (err.code !== "EADDRINUSE" || !triesLeft) {
       console.error(
         err.code === "EADDRINUSE" ? "Ports " + PORT + "-" + port + " are busy." : err.message
@@ -702,8 +727,8 @@ const listen = (port, triesLeft) => {
     }
     listen(port + 1, triesLeft - 1);
   };
-  server.once("error", onError);
-  server.once("listening", onUp);
-  server.listen(port, "0.0.0.0");
+  listener.once("error", onError);
+  listener.once("listening", onUp);
+  listener.listen(port, "0.0.0.0");
 };
 listen(PORT, MAX_PORT_TRIES);
