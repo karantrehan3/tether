@@ -15,22 +15,30 @@ const LOGIN_LIMIT = { max: 5, windowMs: 60_000 };
 const SEND_LIMIT = { max: 30, windowMs: 10_000 };
 const COOKIE = "lanchat_session";
 const MB = 1024 * 1024;
-const MAX_FILE = (Number(process.env.MAX_FILE_MB) || 1024) * MB;
-const MAX_STORAGE = (Number(process.env.MAX_STORAGE_MB) || 4096) * MB;
 const INLINE_TYPES = new Set(["image/png", "image/jpeg", "image/gif", "image/webp"]);
-const UPLOAD_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "lan-chat-"));
+const INLINE_MAX = 10 * MB;
+const PULL_TIMEOUT_MS = 20_000;
 
 const randomCode = (n) =>
   Array.from(crypto.randomBytes(n), (b) => CODE_ALPHABET[b % CODE_ALPHABET.length]).join("");
 const ACCESS_CODE = (process.env.LAN_CHAT_CODE || randomCode(8)).toUpperCase();
-const appPage = fs.readFileSync(path.join(__dirname, "app.html"), "utf8");
+const readApp = (f) => fs.readFileSync(path.join(__dirname, "app", f), "utf8");
+const asset = (f, type) => ({ body: readApp(f), type });
+const PUBLIC_ASSETS = { "/login.css": asset("login.css", "text/css; charset=utf-8") };
+const PRIVATE_ASSETS = {
+  "/": asset("index.html", "text/html; charset=utf-8"),
+  "/style.css": asset("style.css", "text/css; charset=utf-8"),
+  "/markdown.js": asset("markdown.js", "text/javascript; charset=utf-8"),
+  "/main.js": asset("main.js", "text/javascript; charset=utf-8"),
+};
 
 const messages = [];
 const clients = new Set();
 const sessions = new Set();
 const hits = new Map();
-const files = new Map();
-let storageUsed = 0;
+const clientsById = new Map(); // clientId -> { res, session }
+const offers = new Map(); // fileId -> { meta, owner: clientId }
+const pending = new Map(); // transferId -> { res, offer, timer, inline }
 let nextId = 1;
 
 const safeEqual = (a, b) => {
@@ -46,11 +54,11 @@ const limited = (key, { max, windowMs }) => {
   return recent.length >= max;
 };
 
-const securityHeaders = (nonce) => ({
+const SECURITY_HEADERS = {
   "Content-Security-Policy": [
     "default-src 'none'",
-    "script-src 'nonce-" + nonce + "'",
-    "style-src 'unsafe-inline'",
+    "script-src 'self'",
+    "style-src 'self'",
     "img-src 'self' data:",
     "connect-src 'self'",
     "form-action 'self'",
@@ -64,11 +72,11 @@ const securityHeaders = (nonce) => ({
   "Cross-Origin-Resource-Policy": "same-origin",
   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
   "Cache-Control": "no-store",
-});
+};
 
 const send = (res, status, body = "", headers = {}) => {
   res.writeHead(status, {
-    ...securityHeaders(crypto.randomBytes(16).toString("base64")),
+    ...SECURITY_HEADERS,
     ...headers,
   });
   res.end(body);
@@ -132,18 +140,9 @@ const readBody = (req) =>
     req.on("error", reject);
   });
 
+const loginHtml = readApp("login.html");
 const loginPage = (error) =>
-  '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LAN Chat</title>' +
-  '<style>body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#f4f1ea;color:#1d1b18;font:15px/1.5 ui-sans-serif,-apple-system,"Segoe UI",sans-serif}' +
-  "form{display:grid;gap:.8rem;padding:1.6rem;border:2px solid #1d1b18;border-radius:.8rem;background:#fffdf8;box-shadow:5px 5px 0 #1d1b18;width:min(22rem,90vw)}" +
-  "h1{margin:0;font:700 1.1rem ui-monospace,Menlo,monospace;letter-spacing:.05em}p{margin:0;color:#6b655c;font-size:.9rem}" +
-  "input{padding:.6rem .7rem;border:1.5px solid #1d1b18;border-radius:.5rem;font:600 1.2rem ui-monospace,Menlo,monospace;letter-spacing:.2em;text-transform:uppercase}" +
-  "button{padding:.6rem;border:1.5px solid #1d1b18;border-radius:.5rem;background:#d9480f;color:#fff;font-weight:700;cursor:pointer;box-shadow:3px 3px 0 #1d1b18}" +
-  '.err{color:#c92a2a;font-weight:600}</style></head><body><form method="post" action="/login">' +
-  "<h1>LAN CHAT</h1><p>Enter the access code shown in the host's terminal.</p>" +
-  (error ? '<p class="err">' + error + "</p>" : "") +
-  '<input name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="32" required autofocus aria-label="Access code">' +
-  '<button type="submit">Join</button></form></body></html>';
+  loginHtml.replace("<!--ERROR-->", error ? '<p class="err">' + error + "</p>" : "");
 
 const handleLogin = async (req, res, ip) => {
   if (limited("login:" + ip, LOGIN_LIMIT))
@@ -189,97 +188,119 @@ const cleanName = (raw) => {
   );
 };
 
-const handleUpload = (req, res, ip) =>
-  new Promise((resolve) => {
-    if (!req.headers["x-filename"]) return resolve(send(res, 400, "missing filename"));
-    if (limited("send:" + ip, SEND_LIMIT)) return resolve(send(res, 429, "slow down"));
-    const declared = Number(req.headers["content-length"] || 0);
-    if (declared > MAX_FILE) return resolve(send(res, 413, "file too large"));
-    if (storageUsed + declared > MAX_STORAGE) return resolve(send(res, 507, "storage full"));
+const sendEvent = (res, event, data) =>
+  res.write("event: " + event + "\ndata: " + JSON.stringify(data) + "\n\n");
+const sessionOf = (req) => getCookie(req, COOKIE);
+const newId = () => crypto.randomBytes(16).toString("hex");
 
-    const id = crypto.randomBytes(16).toString("hex");
-    const dest = path.join(UPLOAD_DIR, id);
-    const out = fs.createWriteStream(dest, { flags: "wx", mode: 0o600 });
-    let size = 0;
-    let failed = false;
-    const fail = (status, text) => {
-      if (failed) return;
-      failed = true;
-      req.unpipe(out);
-      out.destroy();
-      fs.rm(dest, { force: true }, () => {});
-      req.resume();
-      resolve(send(res, status, text));
-    };
-    req.on("data", (chunk) => {
-      size += chunk.length;
-      if (size > MAX_FILE || storageUsed + size > MAX_STORAGE) fail(413, "file too large");
-    });
-    req.on("aborted", () => fail(400, "upload aborted"));
-    req.on("error", () => fail(400, "upload aborted"));
-    out.on("error", () => fail(500, "could not save file"));
-    out.on("finish", () => {
-      if (failed) return;
-      const type = String(req.headers["x-file-type"] || "").toLowerCase();
-      const meta = {
-        id,
-        name: cleanName(req.headers["x-filename"]),
-        size,
-        type,
-        inline: INLINE_TYPES.has(type),
-      };
-      files.set(id, { ...meta, path: dest });
-      storageUsed += size;
-      const name = (req.headers["x-sender"] ? cleanName(req.headers["x-sender"]) : "anon").slice(
-        0,
-        40
-      );
-      broadcast({ id: nextId++, name, text: "", file: meta, at: Date.now() });
-      resolve(send(res, 204));
-    });
-    req.pipe(out);
-  });
+const fileHeaders = (meta, inline) => ({
+  ...SECURITY_HEADERS,
+  "Content-Security-Policy": "default-src 'none'; sandbox",
+  "Content-Type": inline ? meta.type : "application/octet-stream",
+  "Content-Length": meta.size,
+  "Content-Disposition":
+    (inline ? "inline" : "attachment") + "; filename*=UTF-8''" + encodeURIComponent(meta.name),
+});
 
-const serveFile = (req, res, id) => {
-  const entry = files.get(id);
-  if (!entry) return send(res, 404, "not found");
-  const wantsInline = entry.inline && new URL(req.url, "http://x").searchParams.has("inline");
-  res.writeHead(200, {
-    ...securityHeaders("none"),
-    "Content-Security-Policy": "default-src 'none'; sandbox",
-    "Content-Type": wantsInline ? entry.type : "application/octet-stream",
-    "Content-Length": entry.size,
-    "Content-Disposition":
-      (wantsInline ? "inline" : "attachment") +
-      "; filename*=UTF-8''" +
-      encodeURIComponent(entry.name),
+// The sender's tab keeps the File; we only announce it. Bytes flow later, on demand, straight through.
+const handleOffer = async (req, res, ip) => {
+  if (!(req.headers["content-type"] || "").startsWith("application/json")) return send(res, 415);
+  if (limited("send:" + ip, SEND_LIMIT)) return send(res, 429, "slow down");
+  const { clientId, name, file } = JSON.parse(await readBody(req));
+  const owner = clientsById.get(clientId);
+  if (!owner || owner.session !== sessionOf(req)) return send(res, 403, "unknown client");
+  const size = Number(file && file.size);
+  if (!Number.isSafeInteger(size) || size < 0) return send(res, 400, "bad file size");
+  const type = String(file.type || "")
+    .toLowerCase()
+    .slice(0, 100);
+  const meta = {
+    id: newId(),
+    name: cleanName(encodeURIComponent(String(file.name || ""))),
+    size,
+    type,
+    inline: INLINE_TYPES.has(type) && size <= INLINE_MAX,
+  };
+  offers.set(meta.id, { meta, owner: clientId });
+  broadcast({
+    id: nextId++,
+    name: String(name || "anon").slice(0, 40),
+    text: "",
+    file: { ...meta, online: true },
+    at: Date.now(),
   });
-  fs.createReadStream(entry.path)
-    .on("error", () => res.destroy())
-    .pipe(res);
+  send(res, 200, JSON.stringify({ fileId: meta.id }), { "Content-Type": "application/json" });
 };
+
+const serveFile = (req, res, id, ip) => {
+  if (limited("pull:" + ip, SEND_LIMIT)) return send(res, 429, "slow down");
+  const offer = offers.get(id);
+  const owner = offer && clientsById.get(offer.owner);
+  if (!owner) return send(res, 410, "The sender is offline, so this file is no longer available.");
+  const transferId = newId();
+  const timer = setTimeout(() => {
+    pending.delete(transferId);
+    send(res, 504, "The sender did not respond.");
+  }, PULL_TIMEOUT_MS);
+  const inline = offer.meta.inline && new URL(req.url, "http://x").searchParams.has("inline");
+  pending.set(transferId, { res, offer, timer, inline });
+  res.on("close", () => {
+    clearTimeout(timer);
+    pending.delete(transferId);
+  });
+  sendEvent(owner.res, "pull", { fileId: id, transferId });
+};
+
+const handlePush = (req, res, transferId) => {
+  const p = pending.get(transferId);
+  const owner = p && clientsById.get(p.offer.owner);
+  if (!p || !owner || owner.session !== sessionOf(req)) {
+    req.resume();
+    return send(res, 410, "transfer not found");
+  }
+  if (Number(req.headers["content-length"]) !== p.offer.meta.size) {
+    req.resume();
+    return send(res, 400, "size mismatch");
+  }
+  pending.delete(transferId);
+  clearTimeout(p.timer);
+  p.res.writeHead(200, fileHeaders(p.offer.meta, p.inline));
+  req.pipe(p.res);
+  req.on("aborted", () => p.res.destroy());
+  req.on("error", () => p.res.destroy());
+  p.res.on("close", () => {
+    if (!p.res.writableFinished) req.destroy();
+  });
+  req.on("end", () => send(res, 204));
+};
+
+const withOnline = (m) =>
+  m.file ? { ...m, file: { ...m.file, online: offers.has(m.file.id) } } : m;
 
 const handleEvents = (req, res) => {
   if (clients.size >= MAX_CLIENTS) return send(res, 503, "too many clients");
   res.writeHead(200, {
-    ...securityHeaders("none"),
+    ...SECURITY_HEADERS,
     "Content-Type": "text/event-stream",
     Connection: "keep-alive",
   });
-  messages.forEach((m) => res.write("data: " + JSON.stringify(m) + "\n\n"));
+  const clientId = newId();
+  clientsById.set(clientId, { res, session: sessionOf(req) });
+  sendEvent(res, "hello", { clientId });
+  messages.forEach((m) => res.write("data: " + JSON.stringify(withOnline(m)) + "\n\n"));
   clients.add(res);
   const ping = setInterval(() => res.write(": ping\n\n"), 25_000);
   req.on("close", () => {
     clearInterval(ping);
     clients.delete(res);
+    clientsById.delete(clientId);
+    const gone = [...offers].filter(([, o]) => o.owner === clientId).map(([id]) => id);
+    gone.forEach((id) => offers.delete(id));
+    if (gone.length) clients.forEach((c) => sendEvent(c, "gone", { ids: gone }));
   });
 };
 
-const serveApp = (res) => {
-  const nonce = crypto.randomBytes(16).toString("base64");
-  res.writeHead(200, { ...securityHeaders(nonce), "Content-Type": "text/html; charset=utf-8" });
-  res.end(appPage.replace("<script>", '<script nonce="' + nonce + '">'));
-};
+const serveAsset = (res, { body, type }) => send(res, 200, body, { "Content-Type": type });
 
 const route = async (req, res) => {
   const ip = req.socket.remoteAddress;
@@ -295,17 +316,21 @@ const route = async (req, res) => {
       ? startSession(res)
       : send(res, 303, "", { Location: "/" });
   }
+  const isGet = req.method === "GET";
+  if (isGet && PUBLIC_ASSETS[url.pathname]) return serveAsset(res, PUBLIC_ASSETS[url.pathname]);
   if (!isAuthed(req)) {
     return url.pathname === "/" && req.method === "GET"
       ? send(res, 200, loginPage(), { "Content-Type": "text/html; charset=utf-8" })
       : send(res, 401, "unauthorised");
   }
-  if (req.method === "GET" && url.pathname === "/") return serveApp(res);
+  if (isGet && PRIVATE_ASSETS[url.pathname]) return serveAsset(res, PRIVATE_ASSETS[url.pathname]);
   if (req.method === "GET" && url.pathname === "/events") return handleEvents(req, res);
   if (req.method === "POST" && url.pathname === "/send") return handleSend(req, res, ip);
-  if (req.method === "POST" && url.pathname === "/upload") return handleUpload(req, res, ip);
+  if (req.method === "POST" && url.pathname === "/offer") return handleOffer(req, res, ip);
+  const pushMatch = url.pathname.match(/^\/push\/([a-f0-9]{32})$/);
+  if (req.method === "POST" && pushMatch) return handlePush(req, res, pushMatch[1]);
   const fileMatch = url.pathname.match(/^\/files\/([a-f0-9]{32})$/);
-  if (req.method === "GET" && fileMatch) return serveFile(req, res, fileMatch[1]);
+  if (req.method === "GET" && fileMatch) return serveFile(req, res, fileMatch[1], ip);
   send(res, 404);
 };
 
@@ -315,14 +340,7 @@ const server = http.createServer((req, res) => {
   });
 });
 server.headersTimeout = 10_000;
-server.requestTimeout = 0; // large uploads can legitimately take minutes
-
-const cleanup = () => {
-  fs.rmSync(UPLOAD_DIR, { recursive: true, force: true });
-  process.exit(0);
-};
-process.on("SIGINT", cleanup);
-process.on("SIGTERM", cleanup);
+server.requestTimeout = 0; // a streamed file can legitimately take minutes
 
 setInterval(() => {
   const now = Date.now();
@@ -339,7 +357,7 @@ server.listen(PORT, "0.0.0.0", () => {
   console.log("LAN chat running. Open on any device on this network:");
   ips.forEach((ip) => console.log("  http://" + ip + ":" + PORT));
   console.log("\nAccess code: " + ACCESS_CODE);
-  console.log("Files are kept in " + UPLOAD_DIR + " and deleted when the server stops.");
+  console.log("Files stream straight from the sender's browser; nothing is stored here.");
   console.log(
     "Or open directly: http://" + (ips[0] || "localhost") + ":" + PORT + "/?k=" + ACCESS_CODE
   );

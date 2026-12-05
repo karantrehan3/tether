@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LAN Chat</title>
+    <link rel="stylesheet" href="/login.css" />
+  </head>
+  <body>
+    <form method="post" action="/login">
+      <h1>LAN CHAT</h1>
+      <p>Enter the access code shown in the host's terminal.</p>
+      <!--ERROR-->
+      <input
+        name="code"
+        autocomplete="off"
+        autocapitalize="characters"
+        spellcheck="false"
+        maxlength="32"
+        required
+        autofocus
+        aria-label="Access code"
+      />
+      <button type="submit">Join</button>
+    </form>
+  </body>
+</html>

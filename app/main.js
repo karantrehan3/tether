@@ -1,0 +1,285 @@
+const log = document.getElementById("log");
+const input = document.getElementById("input");
+const status = document.getElementById("status");
+const renameBtn = document.getElementById("rename");
+
+const askName = () =>
+  (prompt("Your name for this device:", name) || "").trim().slice(0, 40) || name;
+let name = localStorage.name || "guest-" + Math.random().toString(36).slice(2, 6);
+localStorage.name = name;
+const showName = () => (renameBtn.textContent = "you: " + name + " \u{270E}");
+showName();
+renameBtn.onclick = () => {
+  name = askName();
+  localStorage.name = name;
+  showName();
+};
+
+// Hand-picked hues that stay distinguishable from each other on the cream background
+const PERSON_HUES = [12, 210, 140, 280, 42, 330, 180, 95, 250, 0, 160, 300];
+const FNV_OFFSET = 2166136261;
+const FNV_PRIME = 16777619;
+const hue = (n) => {
+  let h = FNV_OFFSET;
+  for (const c of n) h = Math.imul(h ^ c.codePointAt(0), FNV_PRIME) >>> 0;
+  return PERSON_HUES[h % PERSON_HUES.length];
+};
+const isEmojiOnly = (t) =>
+  /^(\p{Extended_Pictographic}|\p{Emoji_Component}|\u{200D}|\u{FE0F}|\s){1,16}$/u.test(t.trim()) &&
+  !/^[\d\s#*]+$/.test(t.trim());
+const GROUP_MS = 2 * 60 * 1000;
+
+// navigator.clipboard needs HTTPS off localhost, so fall back to execCommand
+const copyText = (t, btn) => {
+  const ok = () => {
+    btn.textContent = "copied";
+    setTimeout(() => (btn.textContent = "copy"), 1200);
+  };
+  if (navigator.clipboard && window.isSecureContext)
+    return navigator.clipboard.writeText(t).then(ok);
+  const ta = document.createElement("textarea");
+  ta.value = t;
+  document.body.appendChild(ta);
+  ta.select();
+  document.execCommand("copy");
+  ta.remove();
+  ok();
+};
+
+const seen = new Set();
+let last = null;
+const KB = 1024;
+const formatSize = (b) => {
+  const units = ["B", "KB", "MB", "GB"];
+  let i = 0;
+  while (b >= KB && i < units.length - 1) {
+    b /= KB;
+    i++;
+  }
+  return (i ? b.toFixed(1) : b) + " " + units[i];
+};
+
+const buildFile = (f, mine) => {
+  const wrap = document.createElement("div");
+  wrap.className = "file-card" + (f.online === false ? " offline" : "");
+  wrap.dataset.fileId = f.id;
+  if (f.inline && f.online !== false) {
+    const img = document.createElement("img");
+    img.className = "preview";
+    img.src = "/files/" + f.id + "?inline";
+    img.alt = f.name;
+    img.loading = "lazy";
+    wrap.appendChild(img);
+  }
+  const link = document.createElement("a");
+  link.className = "file";
+  link.href = "/files/" + f.id;
+  link.download = f.name;
+  link.onclick = (e) => {
+    if (wrap.classList.contains("offline")) e.preventDefault();
+  };
+  const ico = document.createElement("span");
+  ico.className = "file-ico";
+  const ext = f.name.includes(".") ? f.name.split(".").pop() : "file";
+  ico.textContent = ext.slice(0, 4);
+  const info = document.createElement("span");
+  const fname = document.createElement("div");
+  fname.className = "file-name";
+  fname.textContent = f.name;
+  const fsize = document.createElement("div");
+  fsize.className = "file-size";
+  const hint = mine ? "shared from your tab, keep it open" : "download";
+  fsize.textContent =
+    formatSize(f.size) + " \u{00B7} " + (f.online === false ? "sender offline" : hint);
+  info.append(fname, fsize);
+  link.append(ico, info);
+  wrap.appendChild(link);
+  return wrap;
+};
+
+const buildBubble = (m) => {
+  const bubble = document.createElement("div");
+  bubble.title = new Date(m.at).toLocaleString();
+  if (m.file) {
+    bubble.className = "bubble";
+    bubble.appendChild(buildFile(m.file, m.name === name));
+    return bubble;
+  }
+  if (isEmojiOnly(m.text)) {
+    bubble.className = "bubble emoji";
+    bubble.textContent = m.text.trim();
+    return bubble;
+  }
+  bubble.className = "bubble";
+  const body = document.createElement("div");
+  body.className = "md";
+  body.innerHTML = renderMarkdown(m.text);
+  body
+    .querySelectorAll(".code .copy")
+    .forEach(
+      (b) => (b.onclick = () => copyText(b.closest(".code").querySelector("pre").textContent, b))
+    );
+  const raw = document.createElement("button");
+  raw.type = "button";
+  raw.className = "copy raw";
+  raw.textContent = "copy";
+  raw.onclick = () => copyText(m.text, raw);
+  bubble.append(raw, body);
+  return bubble;
+};
+
+const render = (m) => {
+  if (seen.has(m.id)) return;
+  seen.add(m.id);
+  const mine = m.name === name;
+  const cont = last && last.name === m.name && m.at - last.at < GROUP_MS;
+  last = m;
+
+  const row = document.createElement("div");
+  row.className = "row" + (mine ? " me" : "") + (cont ? " cont" : "");
+  row.style.setProperty("--h", hue(m.name));
+  const avatar = document.createElement("div");
+  avatar.className = "avatar";
+  avatar.textContent = m.name.slice(0, 1).toUpperCase();
+  const stack = document.createElement("div");
+  stack.className = "stack";
+  const meta = document.createElement("div");
+  meta.className = "meta";
+  const who = document.createElement("b");
+  who.textContent = m.name;
+  meta.append(
+    who,
+    " \u{00B7} " + new Date(m.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+  );
+  stack.append(meta, buildBubble(m));
+  row.append(avatar, stack);
+
+  const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
+  log.appendChild(row);
+  if (atBottom || mine) log.scrollTop = log.scrollHeight;
+};
+
+const es = new EventSource("/events");
+es.onopen = () => status.classList.add("on");
+es.onerror = () => status.classList.remove("on");
+es.onmessage = (e) => render(JSON.parse(e.data));
+es.addEventListener("hello", (e) => {
+  clientId = JSON.parse(e.data).clientId;
+  myFiles.clear(); // a reconnect gets a new identity, so old offers are gone server-side
+});
+es.addEventListener("pull", (e) => {
+  const { fileId, transferId } = JSON.parse(e.data);
+  pushFile(fileId, transferId);
+});
+es.addEventListener("gone", (e) => markOffline(JSON.parse(e.data).ids));
+
+const send = async () => {
+  const text = input.value;
+  if (!text.trim()) return;
+  input.value = "";
+  const r = await fetch("/send", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name, text }),
+  }).catch(() => null);
+  if (!r || !r.ok) {
+    input.value = text;
+    alert("Send failed - is the server running?");
+  }
+};
+const sendBtn = document.getElementById("sendBtn");
+const fileInput = document.getElementById("fileInput");
+// Files never leave this tab until someone downloads them; then the server relays the bytes.
+const myFiles = new Map();
+let clientId = null;
+
+const shareOne = async (file) => {
+  if (!clientId) return alert("Not connected yet, try again in a second.");
+  const r = await fetch("/offer", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      clientId,
+      name,
+      file: { name: file.name, size: file.size, type: file.type },
+    }),
+  }).catch(() => null);
+  if (!r || !r.ok) return alert("Could not share " + file.name);
+  const { fileId } = await r.json();
+  myFiles.set(fileId, file);
+};
+
+const pushFile = (fileId, transferId) => {
+  const file = myFiles.get(fileId);
+  if (!file) return;
+  const xhr = new XMLHttpRequest();
+  xhr.open("POST", "/push/" + transferId);
+  xhr.upload.onprogress = (e) => {
+    if (e.lengthComputable)
+      sendBtn.textContent = "\u{2191} " + Math.round((e.loaded / e.total) * 100) + "%";
+  };
+  xhr.onloadend = () => (sendBtn.textContent = "Send");
+  xhr.send(file);
+};
+
+const markOffline = (ids) =>
+  ids.forEach((id) => {
+    const card = document.querySelector('[data-file-id="' + id + '"]');
+    if (!card) return;
+    card.classList.add("offline");
+    card.querySelector(".preview")?.remove();
+    const size = card.querySelector(".file-size");
+    size.textContent = size.textContent.replace(/[^\u{00B7}]*$/u, " sender offline");
+  });
+
+window.addEventListener("beforeunload", (e) => {
+  if (myFiles.size) e.preventDefault();
+});
+
+const uploadAll = async (list) => {
+  for (const f of list) await shareOne(f);
+};
+
+document.getElementById("attach").onclick = () => fileInput.click();
+fileInput.onchange = () => {
+  uploadAll([...fileInput.files]);
+  fileInput.value = "";
+};
+input.addEventListener("paste", (e) => {
+  const pasted = [...(e.clipboardData?.files || [])];
+  if (pasted.length) {
+    e.preventDefault();
+    uploadAll(pasted);
+  }
+});
+let dragDepth = 0;
+const endDrag = () => {
+  dragDepth = 0;
+  document.body.classList.remove("dragging");
+};
+document.addEventListener("dragenter", (e) => {
+  e.preventDefault();
+  dragDepth++;
+  document.body.classList.add("dragging");
+});
+document.addEventListener("dragleave", () => {
+  if (--dragDepth <= 0) endDrag();
+});
+document.addEventListener("dragover", (e) => e.preventDefault());
+document.addEventListener("drop", (e) => {
+  e.preventDefault();
+  endDrag();
+  uploadAll([...e.dataTransfer.files]);
+});
+
+document.getElementById("form").onsubmit = (e) => {
+  e.preventDefault();
+  send();
+};
+input.onkeydown = (e) => {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    send();
+  }
+};
+input.focus();
