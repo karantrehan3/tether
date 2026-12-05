@@ -3,17 +3,35 @@ const input = document.getElementById("input");
 const status = document.getElementById("status");
 const renameBtn = document.getElementById("rename");
 
-const askName = () =>
-  (prompt("Your name for this device:", name) || "").trim().slice(0, 40) || name;
-let name = localStorage.name || "guest-" + Math.random().toString(36).slice(2, 6);
-localStorage.name = name;
-const showName = () => (renameBtn.textContent = "you: " + name + " \u{270E}");
-showName();
-renameBtn.onclick = () => {
-  name = askName();
+// The name lives in this browser's localStorage: asked once on the first visit, reused after.
+const MAX_NAME = 40;
+const nameDialog = document.getElementById("nameDialog");
+const nameInput = document.getElementById("nameInput");
+let name = (localStorage.name || "").trim().slice(0, MAX_NAME);
+const showName = () => (renameBtn.textContent = "you: " + (name || "?") + " \u{270E}");
+
+const askName = () => {
+  nameInput.value = name;
+  nameDialog.showModal();
+  nameInput.focus();
+};
+document.getElementById("nameForm").onsubmit = (e) => {
+  e.preventDefault();
+  const picked = nameInput.value.trim().slice(0, MAX_NAME);
+  if (!picked) return nameInput.focus();
+  name = picked;
   localStorage.name = name;
   showName();
+  nameDialog.close();
+  input.focus();
 };
+// First visit: a name is required, so Esc can't dismiss the dialog
+nameDialog.addEventListener("cancel", (e) => {
+  if (!name) e.preventDefault();
+});
+renameBtn.onclick = askName;
+showName();
+if (!name) askName();
 
 // Hand-picked hues that stay distinguishable from each other on the cream background
 const PERSON_HUES = [12, 210, 140, 280, 42, 330, 180, 95, 250, 0, 160, 300];
@@ -62,6 +80,7 @@ const buildFile = (f, mine) => {
   const wrap = document.createElement("div");
   wrap.className = "file-card" + (f.online === false ? " offline" : "");
   wrap.dataset.fileId = f.id;
+  if (isPlayable(f)) wrap.appendChild(buildAudioPlayer(f, mine));
   if (f.inline && f.online !== false) {
     const img = document.createElement("img");
     img.className = "preview";
@@ -256,6 +275,12 @@ const resetLog = () => {
 
 const reconnectBtn = document.getElementById("reconnect");
 let es = null;
+// voice.js and call.js load after this file and subscribe to every new event stream
+const streamHooks = [];
+const onStream = (hook) => {
+  streamHooks.push(hook);
+  if (es) hook(es);
+};
 const setOnline = (on) => {
   status.classList.toggle("on", on);
   reconnectBtn.hidden = on;
@@ -285,6 +310,7 @@ const connect = () => {
   es.addEventListener("gone", (e) => markOffline(JSON.parse(e.data).ids));
   es.addEventListener("edit", (e) => applyEdit(JSON.parse(e.data)));
   es.addEventListener("delete", (e) => applyDelete(JSON.parse(e.data)));
+  streamHooks.forEach((hook) => hook(es));
 };
 reconnectBtn.onclick = connect;
 

@@ -27,7 +27,9 @@ node server.js
 - **Live**: Server-Sent Events push messages instantly. No polling, no WebSocket library.
 - **Markdown**: bold, italics, lists, quotes, links and fenced code blocks with syntax colouring and a copy button.
 - **Files of any size**: attach, drag and drop, or paste any file. It stays on the sender's device and streams straight through to whoever downloads it, so nothing is stored on the host and there is no size limit. The sender keeps their tab open while others download. Small PNG, JPEG, GIF and WebP images preview inline.
-- **A colour per person**: every name gets its own bubble colour.
+- **Voice notes**: tap 🎤 to record, tap again to send. They stream like any other file and play inline.
+- **Audio and video calls, screen sharing**: WebRTC, peer to peer. The server only relays the call setup, so audio and video go straight between devices on the Wi-Fi. Up to 6 people in a call.
+- **A colour per person**: every name gets its own bubble colour. You pick a name on your first visit and the browser remembers it.
 - **Any device**: laptops, phones, tablets; anything with a browser.
 - **Zero dependencies**: only Node built-ins. The page is plain HTML, CSS and JS in `app/`.
 
@@ -44,7 +46,7 @@ node server.js
 | DNS rebinding              | Requests are only answered for IP, `localhost`, `.local` and `.ts.net` hosts                                                                                        |
 | Flooding                   | Rate limits on messages, file offers and downloads, 64-client cap, message size limit                                                                               |
 
-By default traffic is plain HTTP, so it is only as private as your network. Run with `--https` (below) to encrypt it on the Wi-Fi.
+By default traffic is plain HTTP, so it is only as private as your network. Run with `--https` (below) to encrypt it on the Wi-Fi. Calls and voice notes need HTTPS, because browsers only allow the microphone and camera on secure pages. Call media is always encrypted (DTLS-SRTP).
 
 ## HTTPS
 
@@ -85,10 +87,12 @@ app/
 ├── index.html    chat page
 ├── style.css
 ├── main.js       chat, presence, file sharing
+├── voice.js      voice notes
+├── call.js       WebRTC calls (mesh), camera, screen share
 ├── markdown.js   escape-first Markdown renderer
 ├── login.html
 └── login.css
-server.js         HTTP server, auth, SSE, file relay
+server.js         HTTP server, auth, SSE, file relay, call signalling
 index.html        GitHub Pages landing page
 ```
 

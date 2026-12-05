@@ -26,6 +26,9 @@ const MB = 1024 * 1024;
 const INLINE_TYPES = new Set(["image/png", "image/jpeg", "image/gif", "image/webp"]);
 const INLINE_MAX = 10 * MB;
 const PULL_TIMEOUT_MS = 20_000;
+const MAX_CALL = 6; // full mesh: every member sends to every other member
+const MAX_SIGNAL = 32 * 1024;
+const SIGNAL_LIMIT = { max: 400, windowMs: 10_000 }; // ICE candidates come in bursts
 
 const randomCode = (n) =>
   Array.from(crypto.randomBytes(n), (b) => CODE_ALPHABET[b % CODE_ALPHABET.length]).join("");
@@ -38,6 +41,8 @@ const PRIVATE_ASSETS = {
   "/style.css": asset("style.css", "text/css; charset=utf-8"),
   "/markdown.js": asset("markdown.js", "text/javascript; charset=utf-8"),
   "/main.js": asset("main.js", "text/javascript; charset=utf-8"),
+  "/voice.js": asset("voice.js", "text/javascript; charset=utf-8"),
+  "/call.js": asset("call.js", "text/javascript; charset=utf-8"),
 };
 
 const messages = [];
@@ -47,6 +52,7 @@ const hits = new Map();
 const clientsById = new Map(); // clientId -> { res, session }
 const offers = new Map(); // fileId -> { meta, owner: clientId }
 const pending = new Map(); // transferId -> { res, offer, timer, inline }
+const callMembers = new Map(); // clientId -> { name }
 let nextId = 1;
 
 const safeEqual = (a, b) => {
@@ -68,6 +74,7 @@ const SECURITY_HEADERS = {
     "script-src 'self'",
     "style-src 'self'",
     "img-src 'self' data:",
+    "media-src 'self' blob:",
     "connect-src 'self'",
     "form-action 'self'",
     "base-uri 'none'",
@@ -78,7 +85,7 @@ const SECURITY_HEADERS = {
   "Referrer-Policy": "same-origin",
   "Cross-Origin-Opener-Policy": "same-origin",
   "Cross-Origin-Resource-Policy": "same-origin",
-  "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+  "Permissions-Policy": "camera=(self), microphone=(self), display-capture=(self), geolocation=()",
   "Cache-Control": "no-store",
 };
 
@@ -336,6 +343,52 @@ const handlePush = (req, res, transferId) => {
   req.on("end", () => send(res, 204));
 };
 
+// Calls: the server only relays WebRTC setup messages; audio and video go device to device.
+const callState = () => ({
+  members: [...callMembers].map(([id, { name }]) => ({ id, name })),
+});
+const announceCall = () => sendAll("call", callState());
+
+const callerOf = (req, clientId) => {
+  const client = clientsById.get(clientId);
+  return client && client.session === sessionOf(req) ? client : null;
+};
+
+const handleCallJoin = async (req, res) => {
+  const { clientId, name } = await readJson(req);
+  if (!callerOf(req, clientId)) return send(res, 403, "unknown client");
+  if (!callMembers.has(clientId) && callMembers.size >= MAX_CALL)
+    return send(res, 409, "call is full");
+  const peers = callState().members.filter((m) => m.id !== clientId);
+  callMembers.set(clientId, { name: String(name || "anon").slice(0, 40) });
+  announceCall();
+  send(res, 200, JSON.stringify({ peers }), { "Content-Type": "application/json" });
+};
+
+const leaveCall = (clientId) => {
+  if (callMembers.delete(clientId)) announceCall();
+};
+
+const handleCallLeave = async (req, res) => {
+  const { clientId } = await readJson(req);
+  if (!callerOf(req, clientId)) return send(res, 403, "unknown client");
+  leaveCall(clientId);
+  send(res, 204);
+};
+
+const handleSignal = async (req, res, ip) => {
+  if (limited("signal:" + ip, SIGNAL_LIMIT)) return send(res, 429, "slow down");
+  const { clientId, to, data } = await readJson(req);
+  if (!callerOf(req, clientId)) return send(res, 403, "unknown client");
+  const target = clientsById.get(to);
+  if (!callMembers.has(clientId) || !callMembers.has(to) || !target)
+    return send(res, 409, "not in the call");
+  if (!data || typeof data !== "object" || JSON.stringify(data).length > MAX_SIGNAL)
+    return send(res, 400, "bad signal");
+  sendEvent(target.res, "signal", { from: clientId, name: callMembers.get(clientId).name, data });
+  send(res, 204);
+};
+
 const withOnline = (m) =>
   m.file ? { ...m, file: { ...m.file, online: offers.has(m.file.id) } } : m;
 
@@ -349,6 +402,7 @@ const handleEvents = (req, res) => {
   const clientId = newId();
   clientsById.set(clientId, { res, session: sessionOf(req) });
   sendEvent(res, "hello", { clientId });
+  sendEvent(res, "call", callState());
   const session = sessionOf(req);
   messages.forEach((m) => res.write("data: " + JSON.stringify(view(m, session)) + "\n\n"));
   clients.add(res);
@@ -357,6 +411,7 @@ const handleEvents = (req, res) => {
     clearInterval(ping);
     clients.delete(res);
     clientsById.delete(clientId);
+    leaveCall(clientId);
     const gone = [...offers].filter(([, o]) => o.owner === clientId).map(([id]) => id);
     gone.forEach((id) => offers.delete(id));
     if (gone.length) clients.forEach((c) => sendEvent(c, "gone", { ids: gone }));
@@ -392,6 +447,9 @@ const route = async (req, res) => {
   if (req.method === "POST" && url.pathname === "/offer") return handleOffer(req, res, ip);
   if (req.method === "POST" && url.pathname === "/edit") return handleEdit(req, res, ip);
   if (req.method === "POST" && url.pathname === "/delete") return handleDelete(req, res, ip);
+  if (req.method === "POST" && url.pathname === "/call/join") return handleCallJoin(req, res);
+  if (req.method === "POST" && url.pathname === "/call/leave") return handleCallLeave(req, res);
+  if (req.method === "POST" && url.pathname === "/signal") return handleSignal(req, res, ip);
   const pushMatch = url.pathname.match(/^\/push\/([a-f0-9]{32})$/);
   if (req.method === "POST" && pushMatch) return handlePush(req, res, pushMatch[1]);
   const fileMatch = url.pathname.match(/^\/files\/([a-f0-9]{32})$/);

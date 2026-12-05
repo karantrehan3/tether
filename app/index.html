@@ -11,16 +11,36 @@
     <link rel="stylesheet" href="/style.css" />
     <script src="/markdown.js" defer></script>
     <script src="/main.js" defer></script>
+    <script src="/voice.js" defer></script>
+    <script src="/call.js" defer></script>
   </head>
   <body>
     <header>
       <h1><span id="status"></span>TETHER</h1>
       <div class="header-actions">
         <button id="reconnect" type="button" hidden>Reconnect</button>
+        <button id="callBtn" type="button">&#128222; Call</button>
         <button id="rename" type="button"></button>
       </div>
     </header>
+    <section id="call" aria-label="Call" hidden>
+      <div id="tiles" class="tiles"></div>
+      <div class="call-controls">
+        <button id="micToggle" type="button" aria-pressed="true">Mic</button>
+        <button id="camToggle" type="button" aria-pressed="false">Camera</button>
+        <button id="screenToggle" type="button" aria-pressed="false">Share screen</button>
+        <button id="leaveCall" type="button" class="leave">Leave</button>
+      </div>
+    </section>
     <main id="log" aria-live="polite"></main>
+    <dialog id="nameDialog" aria-labelledby="nameTitle">
+      <form id="nameForm">
+        <h2 id="nameTitle">What should others call you?</h2>
+        <input id="nameInput" maxlength="40" autocomplete="nickname" required />
+        <p class="name-hint">Saved in this browser, so you only set it once.</p>
+        <button type="submit">Save</button>
+      </form>
+    </dialog>
     <form id="form">
       <textarea
         id="input"
@@ -36,6 +56,15 @@
         aria-label="Attach files"
       >
         &#128206;
+      </button>
+      <button
+        type="button"
+        class="attach"
+        id="mic"
+        title="Record a voice note (click again to send)"
+        aria-label="Record a voice note"
+      >
+        &#127908;
       </button>
       <button type="submit" id="sendBtn">Send</button>
     </form>
