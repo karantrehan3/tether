@@ -29,29 +29,36 @@ node server.js
 
 ## Features
 
-- **Feels like WhatsApp**: bubbles with tails, day separators, ticks of colour per person, a chevron menu to copy, edit or delete your messages.
+- **Feels like WhatsApp**: bubbles with tails, day separators, a colour per person, and a chevron menu to copy, edit or delete.
+  - **Delete for me** hides a message in your browser; **delete for everyone** leaves a "This message was deleted" note.
+  - **Typing indicator** in the header and the chat.
+  - **Link previews** for YouTube, Vimeo, X, Spotify, SoundCloud, TikTok, Reddit and any page with preview tags.
 - **Voice notes**: tap the mic, talk, then send straight away or stop and listen back first.
-- **Voice and video calls**: WebRTC, device to device on the Wi-Fi. Up to 6 people. Incoming calls ring (tone, vibration on phones, a notification when the tab is in the background).
+- **Voice and video calls**: WebRTC, device to device on the Wi-Fi, no internet needed. Up to 6 people.
+  - A gentle chime, a banner and a background notification tell the chat a call has started; each call is logged in the chat with who joined and how long it ran.
   - Mute, camera on/off, **switch between front and back camera**, **flashlight** where the camera has one, screen sharing.
-  - Voice calls use the **earpiece** on phones that expose it (Android Chrome), with a speaker toggle.
+  - Voice calls use the **earpiece** on phones that let the page pick it (Android Chrome), with a speaker toggle.
+  - In a 1:1 call, drag the small video anywhere or tap it to swap; phone video keeps its own shape.
   - Tuned for smooth video: 720p30, higher bitrate on the LAN, hardware H.264 preferred, screen shares sent sharp.
-- **Photos and videos**: previews in the chat, full screen on tap.
+- **Photos and videos**: the sender's tab sends a small thumbnail with each one, so bubbles show at the right shape at once and stay visible after the sender leaves. Tap for full screen, then swipe or use the arrow keys through every photo in the chat.
 - **Files of any size**: attach, drag and drop, or paste. Files stay on the sender's device and stream straight through to whoever opens them, so nothing is stored on the host and there is no size limit.
 - **Markdown**: bold, italics, lists, quotes, links and code blocks with syntax colouring.
-- **Zero dependencies**: Node built-ins only. The page is plain HTML, CSS and JS (about 100 KB in total).
+- **Zero dependencies**: Node built-ins only. The page is plain HTML, CSS and JS (about 43 KB gzipped, server included).
 
 ## Security
 
-| Threat                     | Defence                                                                                                                                                             |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Someone else on the Wi-Fi  | Random 8-character access code per run (or `TETHER_CODE`), 256-bit HttpOnly `SameSite=Strict` session cookie                                                        |
-| Guessing the code          | 5 login attempts per minute per IP, constant-time comparison                                                                                                        |
-| XSS through messages       | Escape-first Markdown renderer, only `http(s)` links, CSP allows only same-origin scripts and styles (no inline code)                                               |
-| XSS through uploaded files | Files always download as `application/octet-stream` with `Content-Disposition: attachment` and a `sandbox` CSP. Only raster images render inline, never SVG or HTML |
-| Files left on disk         | None: files stream from the sender's browser to the downloader and are never written to the host                                                                    |
-| CSRF / cross-site requests | `SameSite=Strict` cookie, Origin check on every POST, JSON or custom-header-only endpoints                                                                          |
-| DNS rebinding              | Requests are only answered for IP, `localhost`, `.local` and `.ts.net` hosts                                                                                        |
-| Flooding                   | Rate limits on messages, file offers and downloads, 64-client cap, message size limit                                                                               |
+| Threat                                   | Defence                                                                                                                                                                                                                                        |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Someone else on the Wi-Fi                | Random 8-character access code per run (or `TETHER_CODE`), 256-bit HttpOnly `SameSite=Strict` session cookie                                                                                                                                   |
+| Guessing the code                        | 5 login attempts per minute per IP, constant-time comparison                                                                                                                                                                                   |
+| XSS through messages                     | Escape-first Markdown renderer, only `http(s)` links, CSP allows only same-origin scripts and styles (no inline code)                                                                                                                          |
+| XSS through uploaded files               | Files always download as `application/octet-stream` with `Content-Disposition: attachment` and a `sandbox` CSP. Only raster images render inline, never SVG or HTML                                                                            |
+| Files left on disk                       | None: files stream from the sender's browser to the downloader and are never written to the host                                                                                                                                               |
+| CSRF / cross-site requests               | `SameSite=Strict` cookie, Origin check on every POST, JSON or custom-header-only endpoints                                                                                                                                                     |
+| DNS rebinding                            | Requests are only answered for IP, `localhost`, `.local` and `.ts.net` hosts                                                                                                                                                                   |
+| Flooding                                 | Rate limits on messages, file offers and downloads, 64-client cap, message size limit                                                                                                                                                          |
+| Link previews used to probe your network | The host only fetches public addresses on ports 80/443 (private, loopback, link-local, CGNAT and metadata ranges are refused, including IP forms like `0x7f000001`), 3 redirects, 4 s timeout, size caps. `TETHER_UNFURL=0` turns previews off |
+| Stolen or old sessions                   | Sessions expire after 7 days; the cookie is named per port so two hosts on one machine never share a login                                                                                                                                     |
 
 Tether runs over HTTPS by default with a self-signed certificate, so traffic on the Wi-Fi is encrypted and calls and voice notes work (browsers only allow the mic and camera on secure pages). Call media is end-to-end encrypted between devices (DTLS-SRTP).
 
@@ -66,12 +73,13 @@ Tether runs over HTTPS by default with a self-signed certificate, so traffic on 
 
 ## Configuration
 
-| Env var                      | Default | Does                                          |
-| ---------------------------- | ------- | --------------------------------------------- |
-| `PORT`                       | `8787`  | Port to listen on                             |
-| `TETHER_HTTPS`               | on      | `0` is the same as `--http`                   |
-| `TETHER_CERT` / `TETHER_KEY` | none    | Your own certificate and key                  |
-| `TETHER_CODE`                | random  | Fixed access code that survives restarts      |
+| Env var                      | Default | Does                                                               |
+| ---------------------------- | ------- | ------------------------------------------------------------------ |
+| `PORT`                       | `8787`  | Port to listen on                                                  |
+| `TETHER_HTTPS`               | on      | `0` is the same as `--http`                                        |
+| `TETHER_CERT` / `TETHER_KEY` | none    | Your own certificate and key                                       |
+| `TETHER_CODE`                | random  | Fixed access code that survives restarts                           |
+| `TETHER_UNFURL`              | on      | `0` turns link previews off (the host then never fetches anything) |
 
 ## How it works
 
@@ -100,11 +108,14 @@ app/
 ├── login.html
 └── login.css
 server.js         HTTP server, auth, SSE, file relay, call signalling
+unfurl.js         link previews (safe fetching, oEmbed)
 index.html        GitHub Pages landing page
 ```
 
 ## Notes
 
+- **Two hosts**: each host is its own room with its own access code. If the port is busy (say, a second Tether on the same machine), it moves to the next free one (8788, 8789, … up to 10 tries) with its own login.
+- **No Wi-Fi?** Bluetooth isn't possible from a browser. Turn on a phone hotspot and run Tether on a laptop joined to it.
 - **Firewall**: on macOS, allow `node` to accept incoming connections when prompted.
 - **Tailscale**: if the host is on a tailnet, the `100.x` address it prints works from anywhere on your tailnet.
 
