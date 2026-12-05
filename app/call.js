@@ -63,10 +63,82 @@ const buildTile = (label, local) => {
   const muted = el("span", "muted-badge");
   muted.append(icon("micOff"));
   tile.append(video, face, tag, muted);
+  // Keep each video's own shape (a phone in portrait stays portrait)
+  const fit = () => {
+    if (!video.videoWidth) return;
+    tile.style.setProperty("--ar", video.videoWidth + " / " + video.videoHeight);
+    tile.classList.toggle("portrait", video.videoHeight > video.videoWidth);
+  };
+  video.addEventListener("loadedmetadata", fit);
+  video.addEventListener("resize", fit);
   tiles.appendChild(tile);
-  tiles.dataset.count = tiles.children.length;
+  layoutTiles();
   return tile;
 };
+
+// ---- one-to-one layout: one big video and one small floating one you can drag; tap to swap ----
+const DRAG_SLOP_PX = 6;
+let swapped = false;
+const POSITION_PROPS = ["left", "top", "right", "bottom"];
+
+const layoutTiles = () => {
+  const all = [...tiles.querySelectorAll(".tile")];
+  tiles.dataset.count = all.length;
+  const prev = tiles.querySelector(".tile.float");
+  const kept = prev && prev.style.left ? { left: prev.style.left, top: prev.style.top } : null;
+  all.forEach((t) => {
+    t.classList.remove("float", "main");
+    POSITION_PROPS.forEach((p) => t.style.removeProperty(p));
+  });
+  const local = tiles.querySelector(".tile.local");
+  const remote = tiles.querySelector(".tile:not(.local)");
+  if (all.length !== 2 || !local || !remote) {
+    swapped = false;
+    return;
+  }
+  const small = swapped ? remote : local;
+  (swapped ? local : remote).classList.add("main");
+  small.classList.add("float");
+  if (kept) Object.assign(small.style, kept, { right: "auto", bottom: "auto" });
+};
+
+const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), Math.max(lo, hi));
+
+tiles.addEventListener("pointerdown", (e) => {
+  const tile = e.target.closest(".tile.float");
+  if (!tile) return;
+  e.preventDefault();
+  const box = tiles.getBoundingClientRect();
+  const rect = tile.getBoundingClientRect();
+  const start = { x: e.clientX, y: e.clientY, left: rect.left - box.left, top: rect.top - box.top };
+  let moved = false;
+  tile.setPointerCapture(e.pointerId);
+  const move = (ev) => {
+    const dx = ev.clientX - start.x;
+    const dy = ev.clientY - start.y;
+    if (!moved && Math.hypot(dx, dy) < DRAG_SLOP_PX) return;
+    moved = true;
+    tile.classList.add("dragging");
+    Object.assign(tile.style, {
+      left: clamp(start.left + dx, 0, box.width - rect.width) + "px",
+      top: clamp(start.top + dy, 0, box.height - rect.height) + "px",
+      right: "auto",
+      bottom: "auto",
+    });
+  };
+  const up = () => {
+    tile.removeEventListener("pointermove", move);
+    tile.removeEventListener("pointerup", up);
+    tile.removeEventListener("pointercancel", up);
+    tile.classList.remove("dragging");
+    if (moved) return;
+    swapped = !swapped; // a tap swaps which video is big
+    layoutTiles();
+  };
+  tile.addEventListener("pointermove", move);
+  tile.addEventListener("pointerup", up);
+  tile.addEventListener("pointercancel", up);
+});
 
 const applyState = (tile, state) => {
   tile.classList.toggle("no-video", !state.video);
@@ -123,7 +195,7 @@ const removePeer = (id) => {
   peer.pc.close();
   peer.tile.remove();
   peers.delete(id);
-  tiles.dataset.count = tiles.children.length;
+  layoutTiles();
 };
 
 const playAudio = (audio) =>
@@ -460,6 +532,8 @@ const leave = (tellServer = true) => {
   stopVideo();
   torchOn = false;
   localTile?.remove();
+  swapped = false;
+  layoutTiles();
   localTile = null;
   clearInterval(callClock);
   callTimerEl.textContent = "0:00";
@@ -480,7 +554,9 @@ const join = async (withVideo) => {
     return toast(mediaError(err, "Microphone"));
   }
   joining = true;
-  const r = await postJson("/call/join", { clientId, name }).finally(() => (joining = false));
+  const r = await postJson("/call/join", { clientId, name, video: withVideo }).finally(
+    () => (joining = false)
+  );
   stopAlert();
   if (!r || !r.ok) {
     micTrack.stop();

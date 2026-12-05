@@ -927,10 +927,12 @@ body.dragging .log {
   overflow: hidden;
   background: var(--call-panel);
 }
+/* contain, so a phone's portrait video isn't cropped on a landscape screen */
 .tile video {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  background: #000;
 }
 .tile.mirror video {
   transform: scaleX(-1);
@@ -991,30 +993,44 @@ body.dragging .log {
 .tile.muted .muted-badge {
   display: grid;
 }
-/* one-to-one: the other person fills the screen, you float in a corner */
+/* one-to-one: one person fills the screen, the other floats; drag it around, tap to swap */
 .tiles[data-count="2"] {
   display: block;
 }
-.tiles[data-count="2"] .tile:not(.local) {
+.tiles[data-count="2"] .tile.main {
   height: 100%;
 }
-.tiles[data-count="2"] .tile.local {
+.tile.float {
   position: absolute;
   right: 1.2rem;
   bottom: 1rem;
   width: min(30%, 11rem);
   min-height: 0;
-  aspect-ratio: 3 / 4;
+  aspect-ratio: var(--ar, 3 / 4);
   z-index: 1;
   box-shadow: 0 4px 16px rgb(0 0 0 / 45%);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
 }
-.tiles[data-count="2"] .tile.local .face-circle {
+.tile.float:not(.portrait):not(.no-video) {
+  width: min(38%, 17rem);
+}
+.tile.float.dragging {
+  cursor: grabbing;
+  opacity: 0.9;
+}
+.tile.float video {
+  object-fit: cover;
+}
+.tile.float .face-circle {
   width: 55%;
   font-size: 1.4rem;
 }
 .tiles[data-count="1"] .tile {
   height: 100%;
 }
+
 .call-controls {
   display: flex;
   flex-wrap: wrap;
@@ -1181,4 +1197,55 @@ body.dragging .log {
   left: 50%;
   transform: translate(-50%, -50%);
   color: #fff;
+}
+
+/* ---------- call log ---------- */
+.row.system {
+  justify-content: center;
+}
+.call-log {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: min(92%, 40rem);
+  padding: 0.4rem 0.75rem;
+  border: 1.5px solid var(--ink);
+  border-radius: 0.6rem;
+  background: var(--paper);
+  box-shadow: 2px 2px 0 var(--ink);
+  font-size: 0.82rem;
+}
+.call-log .icon {
+  width: 1rem;
+  height: 1rem;
+  color: var(--ok);
+}
+.call-log.ongoing {
+  border-color: var(--ok);
+  box-shadow: 2px 2px 0 var(--ok);
+}
+.call-log-time {
+  font: 0.66rem var(--mono);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* ---------- deleted messages ---------- */
+.bubble.deleted {
+  background: var(--paper);
+  border-style: dashed;
+  box-shadow: none;
+}
+.deleted-text {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding-right: 3.6rem;
+  color: var(--muted);
+  font-style: italic;
+  font-size: 0.88rem;
+}
+.deleted-text .icon {
+  width: 0.95rem;
+  height: 0.95rem;
 }

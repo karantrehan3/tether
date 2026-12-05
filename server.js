@@ -50,6 +50,8 @@ const PRIVATE_ASSETS = {
 };
 
 const messages = [];
+// Message ids restart with the server; clients key "delete for me" by this run's id
+const INSTANCE = crypto.randomBytes(8).toString("hex");
 const clients = new Set();
 const sessions = new Set();
 const hits = new Map();
@@ -251,7 +253,7 @@ const handleEdit = async (req, res, ip) => {
   if (typeof text !== "string" || !text.trim() || text.length > MAX_TEXT)
     return send(res, 400, "bad message");
   const msg = ownMessage(req, id);
-  if (!msg || msg.file) return send(res, 403, "not your message");
+  if (!msg || msg.file || msg.call || msg.deleted) return send(res, 403, "not your message");
   const { preview, ...rest } = msg;
   const edited = { ...rest, text, editedAt: Date.now() };
   messages[messages.indexOf(msg)] = edited;
@@ -264,9 +266,11 @@ const handleDelete = async (req, res, ip) => {
   if (limited("send:" + ip, SEND_LIMIT)) return send(res, 429, "slow down");
   const { id } = await readJson(req);
   const msg = ownMessage(req, id);
-  if (!msg) return send(res, 403, "not your message");
-  messages.splice(messages.indexOf(msg), 1);
+  if (!msg || msg.deleted) return send(res, 403, "not your message");
   if (msg.file) offers.delete(msg.file.id);
+  // Deleted for everyone: keep a placeholder in the history, drop the content
+  const { owner, name, at } = msg;
+  messages[messages.indexOf(msg)] = { owner, id, name, at, text: "", deleted: true };
   sendAll("delete", { id });
   send(res, 204);
 };
@@ -395,18 +399,55 @@ const callerOf = (req, clientId) => {
 };
 
 const handleCallJoin = async (req, res) => {
-  const { clientId, name } = await readJson(req);
+  const { clientId, name, video } = await readJson(req);
   if (!callerOf(req, clientId)) return send(res, 403, "unknown client");
   if (!callMembers.has(clientId) && callMembers.size >= MAX_CALL)
     return send(res, 409, "call is full");
   const peers = callState().members.filter((m) => m.id !== clientId);
-  callMembers.set(clientId, { name: String(name || "anon").slice(0, 40) });
+  const member = String(name || "anon").slice(0, 40);
+  callMembers.set(clientId, { name: member });
+  logCallJoin(req, member, Boolean(video));
   announceCall();
   send(res, 200, JSON.stringify({ peers }), { "Content-Type": "application/json" });
 };
 
 const leaveCall = (clientId) => {
-  if (callMembers.delete(clientId)) announceCall();
+  if (!callMembers.delete(clientId)) return;
+  if (!callMembers.size) endCallLog();
+  announceCall();
+};
+
+// Each call is one entry in the chat: who started it, everyone who joined, how long it ran
+let activeCall = null; // { id, call }
+const updateCallLog = (call) => {
+  const i = messages.findIndex((m) => m.id === activeCall.id);
+  activeCall = { ...activeCall, call };
+  if (i < 0) return;
+  messages[i] = { ...messages[i], call };
+  sendAll("call-log", { id: activeCall.id, call });
+};
+
+const logCallJoin = (req, member, video) => {
+  if (!activeCall) {
+    const msg = {
+      owner: sessionOf(req),
+      id: nextId++,
+      name: member,
+      text: "",
+      call: { video, startedBy: member, people: [member], startedAt: Date.now(), endedAt: 0 },
+      at: Date.now(),
+    };
+    activeCall = { id: msg.id, call: msg.call };
+    return broadcast(msg);
+  }
+  const { call } = activeCall;
+  if (!call.people.includes(member)) updateCallLog({ ...call, people: [...call.people, member] });
+};
+
+const endCallLog = () => {
+  if (!activeCall) return;
+  updateCallLog({ ...activeCall.call, endedAt: Date.now() });
+  activeCall = null;
 };
 
 const handleCallLeave = async (req, res) => {
@@ -441,7 +482,7 @@ const handleEvents = (req, res) => {
   });
   const clientId = newId();
   clientsById.set(clientId, { res, session: sessionOf(req) });
-  sendEvent(res, "hello", { clientId });
+  sendEvent(res, "hello", { clientId, instance: INSTANCE });
   sendEvent(res, "call", callState());
   const session = sessionOf(req);
   messages.forEach((m) => res.write("data: " + JSON.stringify(view(m, session)) + "\n\n"));

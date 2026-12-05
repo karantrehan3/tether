@@ -195,10 +195,27 @@ const startEdit = (row, m) => {
   box.focus();
 };
 
-const deleteMessage = async (m) => {
+const deleteForEveryone = async (m) => {
   if (!confirm("Delete this message for everyone?")) return;
   const r = await postJson("/delete", { id: m.id });
   if (!r || !r.ok) toast("Could not delete the message");
+};
+
+// "Delete for me" only hides the message in this browser, per server run
+let hiddenKey = "";
+let hidden = new Set();
+const loadHidden = (instance) => {
+  hiddenKey = "tether-hidden-" + instance;
+  try {
+    hidden = new Set(JSON.parse(localStorage.getItem(hiddenKey) || "[]"));
+  } catch {
+    hidden = new Set();
+  }
+};
+const deleteForMe = (m) => {
+  hidden.add(m.id);
+  localStorage.setItem(hiddenKey, JSON.stringify([...hidden]));
+  removeRow(m.id);
 };
 
 // WhatsApp-style chevron menu on each bubble
@@ -212,9 +229,10 @@ document.addEventListener("click", (e) => {
 });
 const menuItems = (m, row) =>
   [
-    !m.file && ["Copy", () => copyText(m.current)],
-    m.mine && !m.file && !isEmojiOnly(m.text) && ["Edit", () => startEdit(row, m)],
-    m.mine && ["Delete", () => deleteMessage(m)],
+    !m.file && !m.deleted && ["Copy", () => copyText(m.current)],
+    m.mine && !m.file && !m.deleted && !isEmojiOnly(m.text) && ["Edit", () => startEdit(row, m)],
+    ["Delete for me", () => deleteForMe(m)],
+    m.mine && !m.deleted && ["Delete for everyone", () => deleteForEveryone(m)],
   ].filter(Boolean);
 
 const buildChevron = (m) => {
@@ -251,6 +269,16 @@ const buildBubble = (m) => {
   const bubble = el("div", "bubble");
   bubble.title = new Date(m.at).toLocaleString();
   bubble.append(el("div", "who", m.name));
+  if (m.deleted) {
+    bubble.classList.add("deleted");
+    const note = el("div", "deleted-text");
+    note.append(
+      icon("ban"),
+      el("span", "", m.mine ? "You deleted this message" : "This message was deleted")
+    );
+    bubble.append(note, el("span", "time", timeText(m)), buildChevron(m));
+    return bubble;
+  }
   if (m.preview) bubble.append(buildLinkCard(m.preview));
   if (m.file) {
     bubble.classList.add("has-file");
@@ -360,8 +388,59 @@ const announceTyping = () => {
   postJson("/typing", { clientId, name });
 };
 
+// ---- call log entries ----
+const callDuration = (ms) => {
+  const s = Math.round(ms / 1000);
+  const h = Math.floor(s / 3600);
+  const mm = Math.floor((s % 3600) / 60);
+  const ss = String(s % 60).padStart(2, "0");
+  return h ? h + ":" + String(mm).padStart(2, "0") + ":" + ss : mm + ":" + ss;
+};
+const callSummary = (c) => {
+  const kind = c.video ? "Video call" : "Voice call";
+  const status = c.endedAt ? callDuration(c.endedAt - c.startedAt) : "ongoing";
+  const count = c.people.length;
+  return [
+    kind + " started by " + c.startedBy,
+    status,
+    count + (count === 1 ? " person" : " people") + " joined: " + c.people.join(", "),
+  ].join(" \u{00B7} ");
+};
+const fillCallLog = (chip, m) => {
+  chip.replaceChildren(
+    icon(m.call.video ? "video" : "phone"),
+    el("span", "call-log-text", callSummary(m.call)),
+    el("span", "call-log-time", timeText(m))
+  );
+  chip.classList.toggle("ongoing", !m.call.endedAt);
+};
+const renderCallLog = (m) => {
+  const row = el("div", "row system");
+  row.dataset.name = "";
+  const chip = el("div", "call-log");
+  fillCallLog(chip, m);
+  row.append(chip);
+  byId.set(m.id, { row, m: { ...m } });
+  log.appendChild(row);
+  if (typingRow) log.append(typingRow);
+  last = null; // the next message starts a fresh group
+};
+const applyCallLog = ({ id, call }) => {
+  const entry = byId.get(id);
+  if (!entry) return;
+  entry.m.call = call;
+  fillCallLog(entry.row.querySelector(".call-log"), entry.m);
+};
+
 const render = (m) => {
-  if (byId.has(m.id)) return;
+  if (byId.has(m.id) || hidden.has(m.id)) return;
+  if (m.call) {
+    if (!last || dayKey(last.at) !== dayKey(m.at))
+      log.appendChild(el("div", "day-chip", dayLabel(m.at)));
+    renderCallLog(m);
+    last = { name: "", at: m.at };
+    return;
+  }
   if (typers.size) stopTypingFor(m.name);
   const msg = { ...m, current: m.text };
   const sameDay = last && dayKey(last.at) === dayKey(m.at);
@@ -410,7 +489,16 @@ const applyUnfurl = ({ id, preview }) => {
   entry.row.querySelector(".who").after(buildLinkCard(preview));
 };
 
+// Deleted for everyone: the bubble becomes a placeholder
 const applyDelete = ({ id }) => {
+  const entry = byId.get(id);
+  if (!entry || entry.m.call) return removeRow(id);
+  const { file, preview, ...rest } = entry.m;
+  entry.m = { ...rest, text: "", current: "", deleted: true };
+  entry.row.replaceChildren(buildBubble(entry.m));
+};
+
+const removeRow = (id) => {
   const entry = byId.get(id);
   if (!entry) return;
   const next = entry.row.nextElementSibling;
@@ -456,7 +544,9 @@ const connect = () => {
   };
   es.onmessage = (e) => render(JSON.parse(e.data));
   es.addEventListener("hello", (e) => {
-    clientId = JSON.parse(e.data).clientId;
+    const hello = JSON.parse(e.data);
+    clientId = hello.clientId;
+    loadHidden(hello.instance);
     myFiles.clear(); // a new connection is a new identity for file offers
     resetLog(); // the server replays the full current history next
   });
@@ -467,6 +557,7 @@ const connect = () => {
   es.addEventListener("gone", (e) => markOffline(JSON.parse(e.data).ids));
   es.addEventListener("edit", (e) => applyEdit(JSON.parse(e.data)));
   es.addEventListener("delete", (e) => applyDelete(JSON.parse(e.data)));
+  es.addEventListener("call-log", (e) => applyCallLog(JSON.parse(e.data)));
   es.addEventListener("unfurl", (e) => applyUnfurl(JSON.parse(e.data)));
   es.addEventListener("typing", (e) => onTyping(JSON.parse(e.data)));
   streamHooks.forEach((hook) => hook(es));
