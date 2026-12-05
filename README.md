@@ -13,33 +13,35 @@ npx github:karantrehan3/tether
 That's the whole install: one command on any machine with Node 18+, nothing on the other devices. It prints a link and an access code; open the link on your phone or other laptop on the same Wi-Fi.
 
 ```
-Tether running. Open on any device on this network:
-  https://192.168.1.3:8787
+  TETHER  (the logo, in orange)
 
-Access code: K7QM2XPA
-Or open directly: https://192.168.1.3:8787/?k=K7QM2XPA
+  The group chat that lives on your Wi-Fi.
+
+  ● Running over HTTPS
+
+  ➜  Open    https://192.168.1.3:8787
+  ➜  Code     K7QM2XPA
+  ➜  Direct  https://192.168.1.3:8787/?k=K7QM2XPA
 ```
 
-No Node? Download Tether as a single app instead. It has everything built in:
+No Node? One line in the terminal downloads Tether as a single app with Node built in, and starts it:
 
-| OS      | Apple silicon / ARM                                                                                                    | Intel / AMD                                                                                                        |
-| ------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| macOS   | [tether-macos-arm64.tar.gz](https://github.com/karantrehan3/tether/releases/latest/download/tether-macos-arm64.tar.gz) | [tether-macos-x64.tar.gz](https://github.com/karantrehan3/tether/releases/latest/download/tether-macos-x64.tar.gz) |
-| Linux   | [tether-linux-arm64.tar.gz](https://github.com/karantrehan3/tether/releases/latest/download/tether-linux-arm64.tar.gz) | [tether-linux-x64.tar.gz](https://github.com/karantrehan3/tether/releases/latest/download/tether-linux-x64.tar.gz) |
-| Windows | [tether-windows-arm64.zip](https://github.com/karantrehan3/tether/releases/latest/download/tether-windows-arm64.zip)   | [tether-windows-x64.zip](https://github.com/karantrehan3/tether/releases/latest/download/tether-windows-x64.zip)   |
+```bash
+# macOS (Apple silicon; Intel Macs use macos-x64)
+curl -fsSL https://github.com/karantrehan3/tether/releases/latest/download/tether-macos-arm64.tar.gz | tar xz && ./tether-macos-arm64/tether
 
-- **Windows**: unzip and double-click `tether.exe`.
-  - SmartScreen may say it doesn't recognise the app: choose **More info**, then **Run anyway**.
-  - Allow it on **private networks** when Windows Firewall asks, or other devices can't reach it.
-- **macOS and Linux**: one line downloads and starts it (swap in your file name):
+# Linux (x64; ARM uses linux-arm64)
+curl -fsSL https://github.com/karantrehan3/tether/releases/latest/download/tether-linux-x64.tar.gz | tar xz && ./tether-linux-x64/tether
+```
 
-  ```bash
-  curl -fsSL https://github.com/karantrehan3/tether/releases/latest/download/tether-macos-arm64.tar.gz | tar xz && ./tether-macos-arm64/tether
-  ```
+```powershell
+# Windows PowerShell (x64; ARM uses windows-arm64)
+curl.exe -fsSLO https://github.com/karantrehan3/tether/releases/latest/download/tether-windows-x64.zip; tar -xf tether-windows-x64.zip; .\tether-windows-x64\tether.exe
+```
 
-  - Downloaded through a browser instead? macOS blocks apps from unidentified developers, so allow it once in **System Settings > Privacy & Security > Open Anyway**.
-
-- The apps are not code-signed. Each release lists SHA-256 checksums in `SHA256SUMS.txt`.
+- Fetched from the terminal, the app skips the warnings browsers attach to unsigned downloads.
+- On Windows, allow it on **private networks** when the firewall asks, or other devices can't reach it.
+- Each release lists SHA-256 checksums in `SHA256SUMS.txt`.
 
 Or clone it:
 

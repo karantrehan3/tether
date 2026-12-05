@@ -1444,47 +1444,59 @@
         margin: 0 0 0.3rem;
         font-size: 1.15rem;
       }
-      .dl-head p {
-        margin: 0 0 1.1rem;
+      .dl-head p,
+      .dl-note {
+        margin: 0;
         color: var(--muted);
       }
       .dl-list {
         display: grid;
-        gap: 0.8rem;
-        margin: 0;
-        padding: 0;
-        list-style: none;
+        gap: 0.7rem;
+        margin: 1.1rem 0;
       }
-      .dl-list li {
-        display: flex;
-        flex-wrap: wrap;
+      .dl-list div {
+        display: grid;
+        grid-template-columns: 5.5rem minmax(0, 1fr) auto;
         align-items: center;
-        gap: 0.6rem;
+        gap: 0.8rem;
       }
-      .dl-os {
-        min-width: 5.5rem;
-        font: 800 0.85rem var(--mono);
+      .dl-list dt {
+        font: 800 0.8rem var(--mono);
         text-transform: uppercase;
       }
-      .dl-list .btn {
-        padding: 0.45rem 0.85rem;
-        font-size: 0.82rem;
-      }
-      .dl-list small {
-        color: var(--muted);
-        font-size: 0.85rem;
-      }
-      .dl-cli {
-        margin: 1.1rem 0 0;
+      .dl-list dd {
+        margin: 0;
+        padding: 0.55rem 0.8rem;
         overflow-x: auto;
+        border: 1.5px solid var(--edge);
+        border-radius: 0.6rem;
+        background: var(--bg);
         font-size: 0.8rem;
-      }
-      .dl-cli code {
         white-space: nowrap;
       }
+      .tlogo {
+        display: block;
+        margin: 0.4rem 0 0.2rem;
+        background: linear-gradient(90deg, #ffa94d, #ff6b35, #e8590c);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        font-size: 0.62em;
+        line-height: 1.1;
+      }
+      .tcode {
+        padding: 0 0.35em;
+        background: #ff6b35;
+        color: #1d1b18;
+        font-weight: 700;
+      }
       @media (max-width: 600px) {
-        .dl-os {
-          min-width: 100%;
+        .dl-list div {
+          grid-template-columns: minmax(0, 1fr) auto;
+          gap: 0.35rem;
+        }
+        .dl-list dt {
+          grid-column: 1 / -1;
         }
       }
     </style>
@@ -2275,18 +2287,18 @@
                 <div>
                   <strong>Pick a host</strong>
                   <p>
-                    Any Mac, Linux or Windows machine. Download the app for it, or use
-                    <a href="https://nodejs.org/">Node.js 18+</a> if it's already there. Only the
-                    host needs either.
+                    Any Mac, Linux or Windows machine with
+                    <a href="https://nodejs.org/">Node.js 18+</a>, or none: one line below fetches
+                    Tether with Node built in. Only the host needs it.
                   </p>
                 </div>
               </li>
               <li>
                 <div>
-                  <strong>Run it</strong>
+                  <strong>Run one command</strong>
                   <p>
-                    Double-click the app or run one command. It prints a link and an access code. If
-                    the port is busy, it moves to the next free one.
+                    It prints the Tether logo, a link and an access code. If the port is busy, it
+                    moves to the next free one.
                   </p>
                 </div>
               </li>
@@ -2322,11 +2334,18 @@
               <pre><code><span class="cc"># no clone, no install</span>
 <span class="cf">$</span> <span id="startCmd">npx github:karantrehan3/tether</span>
 
-<span class="ok">Tether running. Open on any device on this network:</span>
-  https://192.168.1.3:8787
+<span class="tlogo" aria-label="TETHER">████████╗███████╗████████╗██╗  ██╗███████╗██████╗ 
+╚══██╔══╝██╔════╝╚══██╔══╝██║  ██║██╔════╝██╔══██╗
+   ██║   █████╗     ██║   ███████║█████╗  ██████╔╝
+   ██║   ██╔══╝     ██║   ██╔══██║██╔══╝  ██╔══██╗
+   ██║   ███████╗   ██║   ██║  ██║███████╗██║  ██║
+   ╚═╝   ╚══════╝   ╚═╝   ╚═╝  ╚═╝╚══════╝╚═╝  ╚═╝</span>  <span class="cc">The group chat that lives on your Wi-Fi.</span>
 
-Access code: <span class="cf">K7QM2XPA</span>
-Or open directly: https://192.168.1.3:8787/?k=K7QM2XPA
+  <span class="ok">●</span> Running over HTTPS
+
+  <span class="cf">➜</span>  <b>Open</b>    https://192.168.1.3:8787
+  <span class="cf">➜</span>  <b>Code</b>    <span class="tcode">K7QM2XPA</span>
+  <span class="cf">➜</span>  <b>Direct</b>  https://192.168.1.3:8787/?k=K7QM2XPA
 
 <span class="cc"># options</span>
 PORT=<span class="cf">9000</span> npx github:karantrehan3/tether
@@ -2336,59 +2355,92 @@ npx github:karantrehan3/tether <span class="cf">--http</span>   <span class="cc"
           </div>
           <div class="dl">
             <div class="dl-head">
-              <h3>No Node? Download the app.</h3>
-              <p>One file with everything built in. Not code-signed yet, so allow it once.</p>
+              <h3>No Node? One line gets the app.</h3>
+              <p>
+                Downloads Tether as a single app with Node built in, then starts it. Fetched from
+                the terminal, it skips the warnings browsers attach to unsigned downloads.
+              </p>
             </div>
-            <ul class="dl-list">
-              <li>
-                <span class="dl-os">Windows</span>
-                <a
-                  class="btn"
-                  href="https://github.com/karantrehan3/tether/releases/latest/download/tether-windows-x64.zip"
-                  >x64</a
+            <dl class="dl-list">
+              <div>
+                <dt>macOS</dt>
+                <!-- prettier-ignore -->
+                <dd><code id="dlMac">curl -fsSL https://github.com/karantrehan3/tether/releases/latest/download/tether-macos-arm64.tar.gz | tar xz &amp;&amp; ./tether-macos-arm64/tether</code></dd>
+                <button
+                  class="copy"
+                  type="button"
+                  data-copy="dlMac"
+                  aria-label="Copy the macOS command"
                 >
-                <a
-                  class="btn"
-                  href="https://github.com/karantrehan3/tether/releases/latest/download/tether-windows-arm64.zip"
-                  >ARM</a
+                  <svg
+                    class="ic"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect width="14" height="14" x="8" y="8" rx="2" />
+                    <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg
+                  ><span>Copy</span>
+                </button>
+              </div>
+              <div>
+                <dt>Linux</dt>
+                <!-- prettier-ignore -->
+                <dd><code id="dlLinux">curl -fsSL https://github.com/karantrehan3/tether/releases/latest/download/tether-linux-x64.tar.gz | tar xz &amp;&amp; ./tether-linux-x64/tether</code></dd>
+                <button
+                  class="copy"
+                  type="button"
+                  data-copy="dlLinux"
+                  aria-label="Copy the Linux command"
                 >
-                <small>Unzip, double-click <code>tether.exe</code>, More info, Run anyway.</small>
-              </li>
-              <li>
-                <span class="dl-os">macOS</span>
-                <a
-                  class="btn"
-                  href="https://github.com/karantrehan3/tether/releases/latest/download/tether-macos-arm64.tar.gz"
-                  >Apple silicon</a
+                  <svg
+                    class="ic"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect width="14" height="14" x="8" y="8" rx="2" />
+                    <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg
+                  ><span>Copy</span>
+                </button>
+              </div>
+              <div>
+                <dt>Windows</dt>
+                <!-- prettier-ignore -->
+                <dd><code id="dlWin">curl.exe -fsSLO https://github.com/karantrehan3/tether/releases/latest/download/tether-windows-x64.zip; tar -xf tether-windows-x64.zip; .\tether-windows-x64\tether.exe</code></dd>
+                <button
+                  class="copy"
+                  type="button"
+                  data-copy="dlWin"
+                  aria-label="Copy the Windows command"
                 >
-                <a
-                  class="btn"
-                  href="https://github.com/karantrehan3/tether/releases/latest/download/tether-macos-x64.tar.gz"
-                  >Intel</a
-                >
-                <small>Allow it in Privacy &amp; Security, or use the one-liner below.</small>
-              </li>
-              <li>
-                <span class="dl-os">Linux</span>
-                <a
-                  class="btn"
-                  href="https://github.com/karantrehan3/tether/releases/latest/download/tether-linux-x64.tar.gz"
-                  >x64</a
-                >
-                <a
-                  class="btn"
-                  href="https://github.com/karantrehan3/tether/releases/latest/download/tether-linux-arm64.tar.gz"
-                  >ARM64</a
-                >
-                <small>Extract and run <code>./tether</code>.</small>
-              </li>
-            </ul>
-            <p class="dl-cli">
-              <code
-                >curl -fsSL
-                https://github.com/karantrehan3/tether/releases/latest/download/tether-macos-arm64.tar.gz
-                | tar xz &amp;&amp; ./tether-macos-arm64/tether</code
-              >
+                  <svg
+                    class="ic"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect width="14" height="14" x="8" y="8" rx="2" />
+                    <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg
+                  ><span>Copy</span>
+                </button>
+              </div>
+            </dl>
+            <p class="dl-note">
+              Intel Mac, ARM Linux or ARM Windows? Swap the name for <code>macos-x64</code>,
+              <code>linux-arm64</code> or <code>windows-arm64</code>.
             </p>
           </div>
         </div>
@@ -2436,8 +2488,9 @@ phone ◀════<b>audio + video, direct</b>════▶ laptop   (no ST
             <details>
               <summary>Do I need Node.js?</summary>
               <p>
-                No. Download the app for your OS from Get started: it has Node built in. If you
-                already have Node 18+, <code>npx github:karantrehan3/tether</code> does the same.
+                No. The one-line commands under Get started download Tether with Node built in. If
+                you already have Node 18+, <code>npx github:karantrehan3/tether</code> does the
+                same.
               </p>
             </details>
             <details>

@@ -7,6 +7,7 @@ const os = require("node:os");
 const crypto = require("node:crypto");
 const { unfurl, firstUrl } = require("./unfurl");
 const { createSelfSignedCert } = require("./cert");
+const banner = require("./banner");
 
 const PORT = Number(process.env.PORT) || 8787;
 const MAX_MESSAGES = 500;
@@ -641,7 +642,7 @@ const tlsOptions = () => {
   try {
     return selfSignedCert();
   } catch {
-    console.warn(
+    banner.printWarning(
       "Could not create a certificate in " +
         CERT_DIR +
         ", so Tether is running over plain HTTP.\n" +
@@ -649,22 +650,6 @@ const tlsOptions = () => {
     );
     return null;
   }
-};
-
-const printCertHelp = (cert) => {
-  const fingerprint = cert.fingerprint256;
-  const selfSigned = cert.issuer === cert.subject;
-  console.log(
-    "\nCertificate SHA-256 starts with " + fingerprint.slice(0, 11) + "\n  " + fingerprint
-  );
-  if (!selfSigned) return;
-  console.log(
-    "\nEach browser warns once per network because this certificate is self-signed.\n" +
-      "Check the fingerprint above matches the browser's certificate viewer, then:\n" +
-      "  Chrome / Edge: Advanced, then Proceed\n" +
-      "  Safari:        Show Details, then visit this website\n" +
-      "  Firefox:       Advanced, then Accept the Risk and Continue"
-  );
 };
 
 const handler = (req, res) => {
@@ -691,21 +676,13 @@ const onListening = (port) => {
   COOKIE = "tether_" + port;
   const scheme = tls ? "https" : "http";
   const ips = lanIps();
-  console.log("Tether running. Open on any device on this network:");
-  ips.forEach((ip) => console.log("  " + scheme + "://" + ip + ":" + port));
-  console.log("\nAccess code: " + ACCESS_CODE);
-  console.log("Files stream straight from the sender's browser; nothing is stored here.");
-  console.log(
-    "Or open directly: " +
-      scheme +
-      "://" +
-      (ips[0] || "localhost") +
-      ":" +
-      port +
-      "/?k=" +
-      ACCESS_CODE
-  );
-  if (tls) printCertHelp(new crypto.X509Certificate(tls.cert));
+  const urls = ips.map((ip) => scheme + "://" + ip + ":" + port);
+  const direct = scheme + "://" + (ips[0] || "localhost") + ":" + port + "/?k=" + ACCESS_CODE;
+  banner.printBanner({ urls, code: ACCESS_CODE, direct, secure: Boolean(tls) });
+  if (tls) {
+    const cert = new crypto.X509Certificate(tls.cert);
+    banner.printCertHelp(cert.fingerprint256, cert.issuer === cert.subject);
+  }
 };
 
 // Another Tether (or anything else) on this port: take the next free one, so two hosts on one

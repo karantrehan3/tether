@@ -47,7 +47,7 @@ jobs:
           name: binaries
       - name: Unpack
         run: |
-          if [ "${{ matrix.ext }}" = zip ]; then 7z x -y "tether-${{ matrix.target }}.zip" > /dev/null
+          if [ "${{ matrix.ext }}" = zip ]; then /c/Windows/System32/tar.exe -xf "tether-${{ matrix.target }}.zip"
           else tar -xzf "tether-${{ matrix.target }}.tar.gz"; fi
       - name: Start Tether and load the page over HTTPS
         run: |
