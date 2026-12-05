@@ -1,14 +1,14 @@
-# lan-chat
+# Tether
 
 **AirDrop for text and files, on every OS.** Run one command on any machine, open the link it prints on every other device on the same Wi-Fi, enter the access code, and start chatting. Paste code, links and notes with Markdown, or drop in files of any type. Nothing to install on the other devices. Zero npm dependencies.
 
-**Landing page:** https://karantrehan3.github.io/lan-chat/
+**Landing page:** https://karantrehan3.github.io/tether/
 
-![LAN Chat with Markdown messages, a shared file and a colour per person](docs/screenshot.png)
+![Tether with Markdown messages, a shared file and a colour per person](docs/screenshot.png)
 
 ```bash
-npx github:karantrehan3/lan-chat
-# LAN chat running. Open on any device on this network:
+npx github:karantrehan3/tether
+# Tether running. Open on any device on this network:
 #   http://192.168.1.3:8787
 #
 # Access code: K7QM2XPA
@@ -18,7 +18,7 @@ npx github:karantrehan3/lan-chat
 Or clone it:
 
 ```bash
-git clone https://github.com/karantrehan3/lan-chat && cd lan-chat
+git clone https://github.com/karantrehan3/tether && cd tether
 node server.js
 ```
 
@@ -35,7 +35,7 @@ node server.js
 
 | Threat                     | Defence                                                                                                                                                             |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Someone else on the Wi-Fi  | Random 8-character access code per run (or `LAN_CHAT_CODE`), 256-bit HttpOnly `SameSite=Strict` session cookie                                                      |
+| Someone else on the Wi-Fi  | Random 8-character access code per run (or `TETHER_CODE`), 256-bit HttpOnly `SameSite=Strict` session cookie                                                        |
 | Guessing the code          | 5 login attempts per minute per IP, constant-time comparison                                                                                                        |
 | XSS through messages       | Escape-first Markdown renderer, only `http(s)` links, CSP allows only same-origin scripts and styles (no inline code)                                               |
 | XSS through uploaded files | Files always download as `application/octet-stream` with `Content-Disposition: attachment` and a `sandbox` CSP. Only raster images render inline, never SVG or HTML |
@@ -48,10 +48,10 @@ Traffic is plain HTTP, so it is only as private as your network. Use a WPA2/WPA3
 
 ## Configuration
 
-| Env var         | Default | Does                                     |
-| --------------- | ------- | ---------------------------------------- |
-| `PORT`          | `8787`  | Port to listen on                        |
-| `LAN_CHAT_CODE` | random  | Fixed access code that survives restarts |
+| Env var       | Default | Does                                     |
+| ------------- | ------- | ---------------------------------------- |
+| `PORT`        | `8787`  | Port to listen on                        |
+| `TETHER_CODE` | random  | Fixed access code that survives restarts |
 
 ## How it works
 

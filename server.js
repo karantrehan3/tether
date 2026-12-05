@@ -13,7 +13,7 @@ const MAX_CLIENTS = 64;
 const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const LOGIN_LIMIT = { max: 5, windowMs: 60_000 };
 const SEND_LIMIT = { max: 30, windowMs: 10_000 };
-const COOKIE = "lanchat_session";
+const COOKIE = "tether_session";
 const MB = 1024 * 1024;
 const INLINE_TYPES = new Set(["image/png", "image/jpeg", "image/gif", "image/webp"]);
 const INLINE_MAX = 10 * MB;
@@ -21,7 +21,7 @@ const PULL_TIMEOUT_MS = 20_000;
 
 const randomCode = (n) =>
   Array.from(crypto.randomBytes(n), (b) => CODE_ALPHABET[b % CODE_ALPHABET.length]).join("");
-const ACCESS_CODE = (process.env.LAN_CHAT_CODE || randomCode(8)).toUpperCase();
+const ACCESS_CODE = (process.env.TETHER_CODE || randomCode(8)).toUpperCase();
 const readApp = (f) => fs.readFileSync(path.join(__dirname, "app", f), "utf8");
 const asset = (f, type) => ({ body: readApp(f), type });
 const PUBLIC_ASSETS = { "/login.css": asset("login.css", "text/css; charset=utf-8") };
@@ -354,7 +354,7 @@ server.listen(PORT, "0.0.0.0", () => {
     .flat()
     .filter((i) => i && i.family === "IPv4" && !i.internal)
     .map((i) => i.address);
-  console.log("LAN chat running. Open on any device on this network:");
+  console.log("Tether running. Open on any device on this network:");
   ips.forEach((ip) => console.log("  http://" + ip + ":" + PORT));
   console.log("\nAccess code: " + ACCESS_CODE);
   console.log("Files stream straight from the sender's browser; nothing is stored here.");
