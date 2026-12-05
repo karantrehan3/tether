@@ -564,32 +564,70 @@ body.dragging .log {
   opacity: 0.55;
   cursor: not-allowed;
 }
+/* Photos and videos fill the bubble edge to edge, at their own shape, with the time on top */
+.bubble.has-media {
+  padding: 0.2rem;
+}
+.bubble.has-media .who {
+  padding: 0.15rem 0.45rem 0.2rem;
+}
+.bubble.has-media > .time {
+  right: 0.65rem;
+  bottom: 0.45rem;
+  color: #fff;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 60%);
+}
+.bubble.has-media > .chev {
+  top: 0.4rem;
+  right: 0.4rem;
+  background: rgb(0 0 0 / 35%);
+  color: #fff;
+}
 .media {
   position: relative;
   display: block;
+  width: min(18rem, 66vw);
+  aspect-ratio: var(--ar, 4 / 3);
   padding: 0;
-  border: 1px solid var(--edge);
-  border-radius: 0.5rem;
+  border: none;
+  border-radius: 0.7rem;
   overflow: hidden;
-  background: #000;
+  background: hsl(var(--h) 30% 80%);
   cursor: zoom-in;
 }
-.media img,
-.media video {
+.media img {
   display: block;
   width: 100%;
-  max-width: min(20rem, 65vw);
-  max-height: 22rem;
+  height: 100%;
   object-fit: cover;
+  transition: filter var(--duration-normal, 300ms) ease;
 }
-.media.video-thumb {
-  display: grid;
-  place-items: center;
-  width: min(20rem, 65vw);
-  aspect-ratio: 16 / 10;
-  background: var(--ink);
-  color: #fff;
+.media.loading img {
+  filter: blur(6px);
+  transform: scale(1.04);
+}
+.media::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 2.4rem;
+  background: linear-gradient(transparent, rgb(0 0 0 / 45%));
+  pointer-events: none;
+}
+.media:focus-visible {
+  outline: 3px solid var(--edge);
+  outline-offset: 2px;
+}
+.media.is-video {
   cursor: pointer;
+  background: var(--ink);
+}
+.media .play-badge {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: #fff;
 }
 .play-badge {
   display: grid;
@@ -599,15 +637,14 @@ body.dragging .log {
   border-radius: 50%;
   background: rgb(0 0 0 / 55%);
 }
-.video-size {
+.media-meta {
   position: absolute;
-  left: 0.5rem;
+  left: 0.55rem;
   bottom: 0.4rem;
+  z-index: 1;
   font: 0.7rem var(--mono);
-}
-.media video.inline-video {
-  max-height: 24rem;
-  cursor: auto;
+  color: #fff;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 60%);
 }
 
 /* ---------- voice notes ---------- */
@@ -842,7 +879,7 @@ body.dragging .log {
   z-index: 15;
   display: flex;
   flex-direction: column;
-  background: rgb(29 27 24 / 96%);
+  background: rgb(18 17 15);
   color: #fff;
 }
 .viewer-bar {
@@ -868,11 +905,52 @@ body.dragging .log {
   min-height: 0;
   padding: 0 1rem 1rem;
 }
+.viewer-body {
+  overflow: auto;
+  touch-action: pan-x pan-y pinch-zoom;
+}
 .viewer-body img,
 .viewer-body video {
   max-width: 100%;
-  max-height: 100%;
+  max-height: calc(100dvh - 5rem);
   object-fit: contain;
+}
+.viewer-body img {
+  cursor: zoom-in;
+}
+.viewer-body img.sized {
+  width: min(100%, calc((100dvh - 5rem) * var(--ar)));
+  height: auto;
+}
+.viewer-body img.zoomed {
+  max-width: none;
+  max-height: none;
+  cursor: zoom-out;
+}
+.viewer-nav {
+  position: absolute;
+  top: 50%;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 45%);
+  color: #fff;
+}
+.viewer-nav.prev {
+  left: 0.75rem;
+  transform: translateY(-50%) rotate(90deg);
+}
+.viewer-nav.next {
+  right: 0.75rem;
+  transform: translateY(-50%) rotate(-90deg);
+}
+.viewer.single .viewer-nav {
+  display: none;
+}
+@media (hover: none) {
+  .viewer-nav {
+    display: none;
+  }
 }
 
 /* ---------- call screen ---------- */

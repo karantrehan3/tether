@@ -16,7 +16,12 @@ const MAX_CLIENTS = 64;
 const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const LOGIN_LIMIT = { max: 5, windowMs: 60_000 };
 const SEND_LIMIT = { max: 30, windowMs: 10_000 };
-const COOKIE = "tether_session";
+// One cookie per port, so two hosts on one machine don't overwrite each other's logins
+let COOKIE = "tether_" + PORT;
+const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const MAX_SESSIONS = 1000;
+const MAX_PORT_TRIES = 10;
+const PREVIEW_IMAGES_MAX = 64;
 // HTTPS is the default because browsers only allow the mic and camera on secure pages
 const WANT_HTTPS = !process.argv.includes("--http") && process.env.TETHER_HTTPS !== "0";
 const CERT_DIR = path.join(os.homedir(), ".tether");
@@ -52,8 +57,8 @@ const PRIVATE_ASSETS = {
 const messages = [];
 // Message ids restart with the server; clients key "delete for me" by this run's id
 const INSTANCE = crypto.randomBytes(8).toString("hex");
-const clients = new Set();
-const sessions = new Set();
+const sessions = new Map(); // id -> expiresAt
+const previewImages = new Map(); // content hash -> { type, body }, least recently added first
 const hits = new Map();
 const clientsById = new Map(); // clientId -> { res, session }
 const offers = new Map(); // fileId -> { meta, owner: clientId }
@@ -135,11 +140,12 @@ const getCookie = (req, name) => {
   const match = (req.headers.cookie || "").split(/;\s*/).find((c) => c.startsWith(name + "="));
   return match ? match.slice(name.length + 1) : "";
 };
-const isAuthed = (req) => sessions.has(getCookie(req, COOKIE));
+const isAuthed = (req) => (sessions.get(getCookie(req, COOKIE)) || 0) > Date.now();
 
 const startSession = (res) => {
   const id = crypto.randomBytes(32).toString("hex");
-  sessions.add(id);
+  if (sessions.size >= MAX_SESSIONS) sessions.delete(sessions.keys().next().value);
+  sessions.set(id, Date.now() + SESSION_TTL_MS);
   send(res, 303, "", {
     Location: "/",
     "Set-Cookie":
@@ -204,11 +210,33 @@ const handleSend = async (req, res, ip) => {
 const addPreview = (msg) => {
   const url = UNFURL && firstUrl(msg.text);
   if (!url) return;
-  unfurl(url).then((preview) => {
+  unfurl(url).then((found) => {
     const i = messages.findIndex((m) => m.id === msg.id);
-    if (!preview || i < 0 || firstUrl(messages[i].text) !== url) return;
+    if (!found || i < 0 || firstUrl(messages[i].text) !== url) return;
+    const preview = { ...found, image: storePreviewImage(found.image) };
     messages[i] = { ...messages[i], preview };
     sendAll("unfurl", { id: msg.id, preview });
+  });
+};
+
+// Preview images are served from here rather than inlined, so the history stays small
+const storePreviewImage = (image) => {
+  if (!image) return "";
+  const id = crypto.createHash("sha256").update(image.body).digest("hex").slice(0, 32);
+  previewImages.delete(id);
+  previewImages.set(id, image);
+  if (previewImages.size > PREVIEW_IMAGES_MAX)
+    previewImages.delete(previewImages.keys().next().value);
+  return "/preview/" + id;
+};
+
+const servePreviewImage = (res, id) => {
+  const image = previewImages.get(id);
+  if (!image) return send(res, 404);
+  send(res, 200, image.body, {
+    "Content-Type": image.type,
+    "Content-Security-Policy": "default-src 'none'; sandbox",
+    "Cache-Control": "private, max-age=86400, immutable",
   });
 };
 
@@ -310,6 +338,19 @@ const cleanDuration = (raw) => {
   return Number.isFinite(s) && s > 0 && s <= MAX_DURATION_S ? s : undefined;
 };
 
+// A small JPEG the sender's tab drew, plus the real pixel size, so bubbles get their shape at once
+const MAX_THUMB = 40 * 1024;
+const MAX_SIDE = 20_000;
+const THUMB_RE = /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/;
+const cleanPreview = (file) => {
+  const w = Number(file.w);
+  const h = Number(file.h);
+  const sized = [w, h].every((n) => Number.isInteger(n) && n > 0 && n <= MAX_SIDE);
+  const thumb =
+    typeof file.thumb === "string" && file.thumb.length <= MAX_THUMB && THUMB_RE.test(file.thumb);
+  return { ...(sized && { w, h }), ...(thumb && { thumb: file.thumb }) };
+};
+
 // The sender's tab keeps the File; we only announce it. Bytes flow later, on demand, straight through.
 const handleOffer = async (req, res, ip) => {
   if (!(req.headers["content-type"] || "").startsWith("application/json")) return send(res, 415);
@@ -330,6 +371,7 @@ const handleOffer = async (req, res, ip) => {
     inline: INLINE_TYPES.has(type) && size <= INLINE_MAX,
     video: VIDEO_TYPES.has(type),
     duration: cleanDuration(file.duration),
+    ...cleanPreview(file),
   };
   offers.set(meta.id, { meta, owner: clientId });
   broadcast({
@@ -474,7 +516,7 @@ const withOnline = (m) =>
   m.file ? { ...m, file: { ...m.file, online: offers.has(m.file.id) } } : m;
 
 const handleEvents = (req, res) => {
-  if (clients.size >= MAX_CLIENTS) return send(res, 503, "too many clients");
+  if (clientsById.size >= MAX_CLIENTS) return send(res, 503, "too many clients");
   res.writeHead(200, {
     ...SECURITY_HEADERS,
     "Content-Type": "text/event-stream",
@@ -486,16 +528,14 @@ const handleEvents = (req, res) => {
   sendEvent(res, "call", callState());
   const session = sessionOf(req);
   messages.forEach((m) => res.write("data: " + JSON.stringify(view(m, session)) + "\n\n"));
-  clients.add(res);
   const ping = setInterval(() => res.write(": ping\n\n"), 25_000);
   req.on("close", () => {
     clearInterval(ping);
-    clients.delete(res);
     clientsById.delete(clientId);
     leaveCall(clientId);
     const gone = [...offers].filter(([, o]) => o.owner === clientId).map(([id]) => id);
     gone.forEach((id) => offers.delete(id));
-    if (gone.length) clients.forEach((c) => sendEvent(c, "gone", { ids: gone }));
+    if (gone.length) sendAll("gone", { ids: gone });
   });
 };
 
@@ -534,6 +574,8 @@ const route = async (req, res) => {
   if (req.method === "POST" && url.pathname === "/signal") return handleSignal(req, res, ip);
   const pushMatch = url.pathname.match(/^\/push\/([a-f0-9]{32})$/);
   if (req.method === "POST" && pushMatch) return handlePush(req, res, pushMatch[1]);
+  const previewMatch = url.pathname.match(/^\/preview\/([a-f0-9]{32})$/);
+  if (req.method === "GET" && previewMatch) return servePreviewImage(res, previewMatch[1]);
   const fileMatch = url.pathname.match(/^\/files\/([a-f0-9]{32})$/);
   if (req.method === "GET" && fileMatch) return serveFile(req, res, fileMatch[1], ip);
   send(res, 404);
@@ -646,13 +688,15 @@ setInterval(() => {
   hits.forEach((v, k) => {
     if (!v.some((t) => now - t < 60_000)) hits.delete(k);
   });
+  sessions.forEach((expires, id) => expires <= now && sessions.delete(id));
 }, 60_000).unref();
 
-server.listen(PORT, "0.0.0.0", () => {
+const onListening = (port) => {
+  COOKIE = "tether_" + port;
   const scheme = tls ? "https" : "http";
   const ips = lanIps();
   console.log("Tether running. Open on any device on this network:");
-  ips.forEach((ip) => console.log("  " + scheme + "://" + ip + ":" + PORT));
+  ips.forEach((ip) => console.log("  " + scheme + "://" + ip + ":" + port));
   console.log("\nAccess code: " + ACCESS_CODE);
   console.log("Files stream straight from the sender's browser; nothing is stored here.");
   console.log(
@@ -661,9 +705,32 @@ server.listen(PORT, "0.0.0.0", () => {
       "://" +
       (ips[0] || "localhost") +
       ":" +
-      PORT +
+      port +
       "/?k=" +
       ACCESS_CODE
   );
   if (tls) printCertHelp(new crypto.X509Certificate(tls.cert));
-});
+};
+
+// Another Tether (or anything else) on this port: take the next free one, so two hosts on one
+// machine simply become two separate rooms.
+const listen = (port, triesLeft) => {
+  const onUp = () => {
+    server.off("error", onError);
+    onListening(port);
+  };
+  const onError = (err) => {
+    server.off("listening", onUp);
+    if (err.code !== "EADDRINUSE" || !triesLeft) {
+      console.error(
+        err.code === "EADDRINUSE" ? "Ports " + PORT + "-" + port + " are busy." : err.message
+      );
+      process.exit(1);
+    }
+    listen(port + 1, triesLeft - 1);
+  };
+  server.once("error", onError);
+  server.once("listening", onUp);
+  server.listen(port, "0.0.0.0");
+};
+listen(PORT, MAX_PORT_TRIES);

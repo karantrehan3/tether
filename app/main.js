@@ -121,7 +121,7 @@ const buildDoc = (f, mine) => {
   return link;
 };
 
-const buildFile = (f, mine) => {
+const buildFile = (f, mine, label) => {
   const wrap = el("div", "file-card" + (f.online === false ? " offline" : ""));
   wrap.dataset.fileId = f.id;
   if (isVoiceNote(f)) {
@@ -129,7 +129,8 @@ const buildFile = (f, mine) => {
     return wrap;
   }
   if (hasMediaPreview(f)) {
-    wrap.appendChild(buildMedia(f, mine));
+    wrap.classList.add("media-card");
+    wrap.appendChild(buildMedia(f, mine, label));
     return wrap;
   }
   if (isPlayable(f)) wrap.appendChild(buildVoicePlayer(f, mine));
@@ -281,8 +282,13 @@ const buildBubble = (m) => {
   }
   if (m.preview) bubble.append(buildLinkCard(m.preview));
   if (m.file) {
-    bubble.classList.add("has-file");
-    bubble.append(buildFile(m.file, m.mine));
+    const label =
+      (m.mine ? "You" : m.name) +
+      " \u{00B7} " +
+      new Date(m.at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+    const card = buildFile(m.file, m.mine, label);
+    bubble.classList.add(card.classList.contains("media-card") ? "has-media" : "has-file");
+    bubble.append(card);
   } else if (isEmojiOnly(m.text)) {
     bubble.classList.add("emoji");
     bubble.append(el("div", "emoji-text", m.text.trim()));
@@ -312,7 +318,7 @@ const buildLinkCard = (p) => {
   card.href = p.url;
   card.target = "_blank";
   card.rel = "noopener noreferrer";
-  if (p.image && p.image.startsWith("data:image/")) {
+  if (/^\/preview\/[a-f0-9]{32}$/.test(p.image || "")) {
     const media = el("span", "lc-media");
     const img = el("img", "lc-image");
     img.src = p.image;
@@ -598,16 +604,26 @@ const fileInput = document.getElementById("fileInput");
 const myFiles = new Map();
 let clientId = null;
 
-const shareOne = async (file, extra = {}) => {
+// The offer's own message can arrive (and be pulled) before /offer answers, so pulls wait for it
+let sharing = Promise.resolve();
+const shareOne = (file, extra = {}) => {
+  sharing = sharing
+    .then(() => offerFile(file, extra))
+    .catch(() => toast("Could not share " + file.name));
+  return sharing;
+};
+const offerFile = async (file, extra) => {
   if (!clientId) return toast("Not connected yet, try again in a second");
+  const preview = await mediaInfo(file);
   const r = await postJson("/offer", {
     clientId,
     name,
-    file: { name: file.name, size: file.size, type: file.type, ...extra },
+    file: { name: file.name, size: file.size, type: file.type, ...preview, ...extra },
   });
   if (!r || !r.ok) return toast("Could not share " + file.name);
   const { fileId } = await r.json();
   myFiles.set(fileId, file);
+  document.querySelector('[data-file-id="' + fileId + '"] .media')?.loadFull?.();
 };
 
 const setCardStatus = (fileId, text) => {
@@ -615,7 +631,8 @@ const setCardStatus = (fileId, text) => {
   if (meta) meta.textContent = meta.textContent.replace(/[^\u{00B7}]*$/u, " " + text);
 };
 
-const pushFile = (fileId, transferId) => {
+const pushFile = async (fileId, transferId) => {
+  if (!myFiles.has(fileId)) await sharing;
   const file = myFiles.get(fileId);
   if (!file) return;
   const xhr = new XMLHttpRequest();

@@ -7,7 +7,8 @@ const net = require("node:net");
 
 const TIMEOUT_MS = 4000;
 const MAX_HTML = 2 * 1024 * 1024; // read stops at </head>, so this only matters for script-heavy heads
-const MAX_IMAGE = 1024 * 1024;
+const MAX_IMAGE = 512 * 1024;
+const MAX_IN_FLIGHT = 4; // previews fetched at once; the rest wait their turn
 const MAX_REDIRECTS = 3;
 const CACHE_MAX = 200;
 const IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/gif", "image/webp"]);
@@ -161,10 +162,10 @@ const oembedLink = (html) => {
 const fetchImage = async (href) => {
   try {
     const img = await fetchLimited(href, MAX_IMAGE, { wantBody: (t) => IMAGE_TYPES.has(t) });
-    if (!img.complete || !IMAGE_TYPES.has(img.type)) return "";
-    return "data:" + img.type + ";base64," + img.body.toString("base64");
+    if (!img.complete || !IMAGE_TYPES.has(img.type)) return null;
+    return { type: img.type, body: img.body };
   } catch {
-    return "";
+    return null;
   }
 };
 
@@ -248,8 +249,8 @@ const fromFile = (href, res) => {
   const host = new URL(res.url).hostname;
   const image =
     IMAGE_TYPES.has(res.type) && res.complete && res.body.length <= MAX_IMAGE
-      ? "data:" + res.type + ";base64," + res.body.toString("base64")
-      : "";
+      ? { type: res.type, body: res.body }
+      : null;
   return {
     url: href,
     site: host,
@@ -279,7 +280,7 @@ const fromHtml = async (href, page) => {
       meta["og:description"] || meta["twitter:description"] || meta.description,
       300
     ),
-    image: imageUrl ? await fetchImage(new URL(decode(imageUrl), page.url).href) : "",
+    image: imageUrl ? await fetchImage(new URL(decode(imageUrl), page.url).href) : null,
     video: String(meta["og:type"] || "").startsWith("video"),
   };
 };
@@ -317,8 +318,21 @@ const basicCard = (href) => {
     site: url.hostname,
     title: clean(url.hostname.replace(/^www\./, "") + path, 200),
     description: "",
-    image: "",
+    image: null,
   };
+};
+
+let inFlight = 0;
+const waiting = [];
+const limited = async (task) => {
+  if (inFlight >= MAX_IN_FLIGHT) await new Promise((resolve) => waiting.push(resolve));
+  inFlight++;
+  try {
+    return await task();
+  } finally {
+    inFlight--;
+    waiting.shift()?.();
+  }
 };
 
 const cache = new Map(); // url -> Promise<preview | null>
@@ -327,7 +341,9 @@ const unfurl = (href) => {
     if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value);
     cache.set(
       href,
-      build(href).catch((err) => (BLOCKED_ERRORS.test(err.message) ? null : basicCard(href)))
+      limited(() => build(href)).catch((err) =>
+        BLOCKED_ERRORS.test(err.message) ? null : basicCard(href)
+      )
     );
   }
   return cache.get(href);
