@@ -66,7 +66,7 @@ node server.js
 - **Photos and videos**: the sender's tab sends a small thumbnail with each one, so bubbles show at the right shape at once and stay visible after the sender leaves. Tap for full screen, then swipe or use the arrow keys through every photo in the chat.
 - **Files of any size**: attach, drag and drop, or paste. Files stay on the sender's device and stream straight through to whoever opens them, so nothing is stored on the host and there is no size limit.
 - **Markdown**: bold, italics, lists, quotes, links and code blocks with syntax colouring.
-- **Zero dependencies**: Node built-ins only. The page is plain HTML, CSS and JS (about 43 KB gzipped, server included).
+- **Zero dependencies**: Node built-ins only. The page is plain HTML, CSS and JS (about 48 KB gzipped, server included).
 
 ## Security
 
