@@ -77,23 +77,28 @@ const printLogo = () => {
   });
 };
 
-// Two modules per character cell with half blocks. With colour, black on white whatever the
-// terminal theme; without it, the light modules are drawn, which suits dark terminals.
+// One module per two character cells, drawn as background colour rather than block glyphs:
+// a cell background fills the whole cell, while glyphs leave gaps from line height and letter
+// spacing that break scanning. Without colour, full blocks mark the light modules (dark themes).
 /** @param {boolean[][]} matrix */
 const printQr = (matrix) => {
   const size = matrix.length + QR_QUIET_ZONE * 2;
-  if (!isTTY || (out.columns || 80) < size + 4) return;
+  if (!isTTY || (out.columns || 80) < size * 2 + 2) return;
   const isDark = (x, y) => Boolean(matrix[y - QR_QUIET_ZONE]?.[x - QR_QUIET_ZONE]);
-  const cell = (top, bottom) => (top && bottom ? "█" : top ? "▀" : bottom ? "▄" : " ");
   line("  " + dim("Scan to join from a phone:"));
-  for (let y = 0; y < size; y += 2) {
+  for (let y = 0; y < size; y++) {
     let row = "";
-    for (let x = 0; x < size; x++) {
-      const top = isDark(x, y);
-      const bottom = y + 1 < size && isDark(x, y + 1);
-      row += colorOn ? cell(top, bottom) : cell(!top, y + 1 < size && !bottom);
+    for (let x = 0; x < size;) {
+      const dark = isDark(x, y);
+      let run = 0;
+      while (x < size && isDark(x, y) === dark) {
+        run++;
+        x++;
+      }
+      const cells = (colorOn || dark ? " " : "█").repeat(run * 2);
+      row += colorOn ? paint(cells, bg(dark ? QR_DARK : QR_LIGHT)) : cells;
     }
-    line("  " + paint(row, fg(QR_DARK), bg(QR_LIGHT)));
+    line("  " + row);
   }
 };
 
