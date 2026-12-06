@@ -943,6 +943,146 @@
       }
 
       /* story layout */
+      .termwin {
+        margin: auto 0;
+        border: 3px solid var(--cream);
+        border-radius: 16px;
+        background: #0c0b0a;
+        box-shadow: 8px 8px 0 var(--accent);
+        overflow: hidden;
+      }
+      .tw-bar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 14px 18px;
+        border-bottom: 2px solid rgba(244, 241, 234, 0.15);
+      }
+      .tw-bar i {
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: rgba(244, 241, 234, 0.25);
+      }
+      .tw-bar span {
+        margin-left: 10px;
+        font: 500 18px var(--mono);
+        opacity: 0.55;
+      }
+      .tw-body {
+        display: grid;
+        grid-template-columns: 1fr 250px;
+        gap: 24px;
+        align-items: center;
+        padding: 34px 30px 36px;
+      }
+      .tl {
+        font: 500 21px/1.6 var(--mono);
+        white-space: pre;
+        color: var(--cream);
+      }
+      .tl.cmd {
+        color: var(--accent);
+        font-weight: 700;
+      }
+      .tl.ok {
+        color: #63e6be;
+      }
+      .tl.dim {
+        margin-top: 10px;
+        font-size: 16px;
+        opacity: 0.6;
+        white-space: normal;
+        text-align: center;
+      }
+      .tl mark {
+        padding: 0 6px;
+        background: var(--accent);
+        color: var(--ink);
+        font-weight: 700;
+      }
+      .qr {
+        display: block;
+        width: 250px;
+        height: 250px;
+      }
+      .seq {
+        display: block;
+        width: 100%;
+        height: auto;
+        margin: 44px 0 0;
+      }
+      .seq .hd {
+        fill: var(--paper);
+        stroke: var(--ink);
+        stroke-width: 3;
+      }
+      .seq .hd.host {
+        stroke: var(--accent-deep);
+      }
+      .seq .ht {
+        font: 800 26px var(--mono);
+        text-anchor: middle;
+        fill: var(--ink);
+      }
+      .seq .ll {
+        stroke: var(--ink);
+        stroke-width: 2;
+        stroke-dasharray: 6 8;
+        opacity: 0.45;
+      }
+      .seq .m {
+        stroke: var(--ink);
+        stroke-width: 3;
+      }
+      .seq .m.s {
+        stroke: var(--accent-deep);
+        stroke-width: 6;
+      }
+      .seq .ah {
+        fill: var(--ink);
+      }
+      .seq .ah.s {
+        fill: var(--accent-deep);
+      }
+      .seq .ml {
+        font: 600 21px var(--mono);
+        text-anchor: middle;
+        fill: var(--ink);
+      }
+      .seq .mn {
+        font: 800 18px var(--mono);
+        fill: var(--accent-deep);
+      }
+      .codecard {
+        margin: auto 0 30px;
+        padding: 22px 26px;
+        border-radius: 14px;
+        background: var(--ink);
+        color: var(--cream);
+        box-shadow: 6px 6px 0 var(--accent-deep);
+      }
+      .codecard figcaption {
+        margin-bottom: 12px;
+        font: 700 16px var(--mono);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--accent);
+      }
+      .cl {
+        font: 500 21px/1.6 var(--mono);
+        white-space: pre;
+      }
+      .cl b {
+        display: inline-block;
+        width: 52px;
+        color: rgba(244, 241, 234, 0.35);
+        font-weight: 500;
+      }
+      .cl.hi {
+        color: var(--accent);
+        font-weight: 800;
+      }
       .arch.vert {
         margin: auto 0;
         grid-template-columns: 1fr;
@@ -1103,29 +1243,21 @@
     <section class="slide" aria-label="Slide 3">
       <h2 class="say">The phone already has a browser. <em>That's the client.</em></h2>
       <p class="said">The laptop runs one command. Everything else just opens a link.</p>
-      <div class="arch vert">
-        <div class="node host"><b>Laptop</b><span>one command</span></div>
-        <i>↓</i>
-        <div class="node"><b>Prints</b><span>link + QR code</span></div>
-        <i>↓</i>
-        <div class="node"><b>Phone</b><span>scans, joins</span></div>
-      </div>
+      <!-- prettier-ignore -->
+      <div class="termwin"><div class="tw-bar"><i></i><i></i><i></i><span>laptop — zsh</span></div><div class="tw-body"><div class="tw-lines"><div class="tl cmd">$ npx github:karantrehan3/tether</div><div class="tl">&nbsp;</div><div class="tl ok">● Running over HTTPS</div><div class="tl">&nbsp;</div><div class="tl">➜ Open&nbsp;&nbsp;&nbsp; https://192.168.1.3:8787</div><div class="tl">➜ Code&nbsp;&nbsp;&nbsp; <mark>K7QM2XPA</mark></div><div class="tl">➜ Direct&nbsp; https://192.168.1.3:8787/?k=K7QM2XPA</div></div><div class="tw-qr"><svg class="qr" viewBox="0 0 33 33" shape-rendering="crispEdges" role="img" aria-label="QR code of the direct link"><rect width="33" height="33" fill="#fff"/><path d="M2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM15 2h1v1h-1zM17 2h1v1h-1zM19 2h1v1h-1zM21 2h1v1h-1zM24 2h1v1h-1zM25 2h1v1h-1zM26 2h1v1h-1zM27 2h1v1h-1zM28 2h1v1h-1zM29 2h1v1h-1zM30 2h1v1h-1zM2 3h1v1h-1zM8 3h1v1h-1zM11 3h1v1h-1zM12 3h1v1h-1zM15 3h1v1h-1zM16 3h1v1h-1zM17 3h1v1h-1zM18 3h1v1h-1zM20 3h1v1h-1zM22 3h1v1h-1zM24 3h1v1h-1zM30 3h1v1h-1zM2 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM10 4h1v1h-1zM12 4h1v1h-1zM13 4h1v1h-1zM14 4h1v1h-1zM15 4h1v1h-1zM17 4h1v1h-1zM20 4h1v1h-1zM21 4h1v1h-1zM22 4h1v1h-1zM24 4h1v1h-1zM26 4h1v1h-1zM27 4h1v1h-1zM28 4h1v1h-1zM30 4h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM10 5h1v1h-1zM11 5h1v1h-1zM14 5h1v1h-1zM16 5h1v1h-1zM17 5h1v1h-1zM19 5h1v1h-1zM20 5h1v1h-1zM22 5h1v1h-1zM24 5h1v1h-1zM26 5h1v1h-1zM27 5h1v1h-1zM28 5h1v1h-1zM30 5h1v1h-1zM2 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM17 6h1v1h-1zM18 6h1v1h-1zM21 6h1v1h-1zM24 6h1v1h-1zM26 6h1v1h-1zM27 6h1v1h-1zM28 6h1v1h-1zM30 6h1v1h-1zM2 7h1v1h-1zM8 7h1v1h-1zM10 7h1v1h-1zM13 7h1v1h-1zM17 7h1v1h-1zM19 7h1v1h-1zM24 7h1v1h-1zM30 7h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM10 8h1v1h-1zM12 8h1v1h-1zM14 8h1v1h-1zM16 8h1v1h-1zM18 8h1v1h-1zM20 8h1v1h-1zM22 8h1v1h-1zM24 8h1v1h-1zM25 8h1v1h-1zM26 8h1v1h-1zM27 8h1v1h-1zM28 8h1v1h-1zM29 8h1v1h-1zM30 8h1v1h-1zM10 9h1v1h-1zM11 9h1v1h-1zM12 9h1v1h-1zM14 9h1v1h-1zM16 9h1v1h-1zM17 9h1v1h-1zM2 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM11 10h1v1h-1zM13 10h1v1h-1zM17 10h1v1h-1zM18 10h1v1h-1zM19 10h1v1h-1zM20 10h1v1h-1zM21 10h1v1h-1zM22 10h1v1h-1zM24 10h1v1h-1zM25 10h1v1h-1zM26 10h1v1h-1zM27 10h1v1h-1zM28 10h1v1h-1zM3 11h1v1h-1zM4 11h1v1h-1zM9 11h1v1h-1zM11 11h1v1h-1zM14 11h1v1h-1zM15 11h1v1h-1zM16 11h1v1h-1zM17 11h1v1h-1zM18 11h1v1h-1zM19 11h1v1h-1zM20 11h1v1h-1zM21 11h1v1h-1zM24 11h1v1h-1zM26 11h1v1h-1zM30 11h1v1h-1zM4 12h1v1h-1zM5 12h1v1h-1zM7 12h1v1h-1zM8 12h1v1h-1zM9 12h1v1h-1zM10 12h1v1h-1zM11 12h1v1h-1zM12 12h1v1h-1zM15 12h1v1h-1zM16 12h1v1h-1zM17 12h1v1h-1zM19 12h1v1h-1zM23 12h1v1h-1zM2 13h1v1h-1zM4 13h1v1h-1zM5 13h1v1h-1zM6 13h1v1h-1zM13 13h1v1h-1zM15 13h1v1h-1zM17 13h1v1h-1zM21 13h1v1h-1zM25 13h1v1h-1zM27 13h1v1h-1zM29 13h1v1h-1zM2 14h1v1h-1zM5 14h1v1h-1zM6 14h1v1h-1zM8 14h1v1h-1zM9 14h1v1h-1zM11 14h1v1h-1zM12 14h1v1h-1zM13 14h1v1h-1zM14 14h1v1h-1zM16 14h1v1h-1zM18 14h1v1h-1zM19 14h1v1h-1zM20 14h1v1h-1zM21 14h1v1h-1zM22 14h1v1h-1zM23 14h1v1h-1zM27 14h1v1h-1zM28 14h1v1h-1zM3 15h1v1h-1zM4 15h1v1h-1zM6 15h1v1h-1zM10 15h1v1h-1zM12 15h1v1h-1zM13 15h1v1h-1zM17 15h1v1h-1zM18 15h1v1h-1zM19 15h1v1h-1zM21 15h1v1h-1zM24 15h1v1h-1zM26 15h1v1h-1zM30 15h1v1h-1zM2 16h1v1h-1zM3 16h1v1h-1zM5 16h1v1h-1zM7 16h1v1h-1zM8 16h1v1h-1zM17 16h1v1h-1zM19 16h1v1h-1zM22 16h1v1h-1zM27 16h1v1h-1zM28 16h1v1h-1zM5 17h1v1h-1zM6 17h1v1h-1zM9 17h1v1h-1zM10 17h1v1h-1zM11 17h1v1h-1zM12 17h1v1h-1zM16 17h1v1h-1zM21 17h1v1h-1zM23 17h1v1h-1zM24 17h1v1h-1zM26 17h1v1h-1zM29 17h1v1h-1zM2 18h1v1h-1zM3 18h1v1h-1zM4 18h1v1h-1zM5 18h1v1h-1zM8 18h1v1h-1zM9 18h1v1h-1zM11 18h1v1h-1zM12 18h1v1h-1zM13 18h1v1h-1zM14 18h1v1h-1zM17 18h1v1h-1zM18 18h1v1h-1zM19 18h1v1h-1zM22 18h1v1h-1zM23 18h1v1h-1zM25 18h1v1h-1zM27 18h1v1h-1zM28 18h1v1h-1zM2 19h1v1h-1zM3 19h1v1h-1zM4 19h1v1h-1zM5 19h1v1h-1zM6 19h1v1h-1zM7 19h1v1h-1zM10 19h1v1h-1zM13 19h1v1h-1zM14 19h1v1h-1zM15 19h1v1h-1zM16 19h1v1h-1zM19 19h1v1h-1zM20 19h1v1h-1zM21 19h1v1h-1zM24 19h1v1h-1zM26 19h1v1h-1zM28 19h1v1h-1zM30 19h1v1h-1zM2 20h1v1h-1zM4 20h1v1h-1zM6 20h1v1h-1zM7 20h1v1h-1zM8 20h1v1h-1zM9 20h1v1h-1zM10 20h1v1h-1zM11 20h1v1h-1zM13 20h1v1h-1zM15 20h1v1h-1zM16 20h1v1h-1zM17 20h1v1h-1zM18 20h1v1h-1zM19 20h1v1h-1zM20 20h1v1h-1zM23 20h1v1h-1zM24 20h1v1h-1zM25 20h1v1h-1zM26 20h1v1h-1zM28 20h1v1h-1zM2 21h1v1h-1zM5 21h1v1h-1zM11 21h1v1h-1zM14 21h1v1h-1zM15 21h1v1h-1zM17 21h1v1h-1zM18 21h1v1h-1zM21 21h1v1h-1zM22 21h1v1h-1zM23 21h1v1h-1zM29 21h1v1h-1zM2 22h1v1h-1zM4 22h1v1h-1zM8 22h1v1h-1zM10 22h1v1h-1zM11 22h1v1h-1zM12 22h1v1h-1zM13 22h1v1h-1zM14 22h1v1h-1zM16 22h1v1h-1zM19 22h1v1h-1zM20 22h1v1h-1zM21 22h1v1h-1zM22 22h1v1h-1zM23 22h1v1h-1zM24 22h1v1h-1zM25 22h1v1h-1zM26 22h1v1h-1zM28 22h1v1h-1zM29 22h1v1h-1zM30 22h1v1h-1zM10 23h1v1h-1zM12 23h1v1h-1zM17 23h1v1h-1zM18 23h1v1h-1zM19 23h1v1h-1zM22 23h1v1h-1zM26 23h1v1h-1zM27 23h1v1h-1zM28 23h1v1h-1zM29 23h1v1h-1zM30 23h1v1h-1zM2 24h1v1h-1zM3 24h1v1h-1zM4 24h1v1h-1zM5 24h1v1h-1zM6 24h1v1h-1zM7 24h1v1h-1zM8 24h1v1h-1zM11 24h1v1h-1zM12 24h1v1h-1zM17 24h1v1h-1zM18 24h1v1h-1zM21 24h1v1h-1zM22 24h1v1h-1zM24 24h1v1h-1zM26 24h1v1h-1zM27 24h1v1h-1zM28 24h1v1h-1zM2 25h1v1h-1zM8 25h1v1h-1zM10 25h1v1h-1zM12 25h1v1h-1zM16 25h1v1h-1zM17 25h1v1h-1zM22 25h1v1h-1zM26 25h1v1h-1zM29 25h1v1h-1zM2 26h1v1h-1zM4 26h1v1h-1zM5 26h1v1h-1zM6 26h1v1h-1zM8 26h1v1h-1zM10 26h1v1h-1zM11 26h1v1h-1zM14 26h1v1h-1zM17 26h1v1h-1zM18 26h1v1h-1zM22 26h1v1h-1zM23 26h1v1h-1zM24 26h1v1h-1zM25 26h1v1h-1zM26 26h1v1h-1zM28 26h1v1h-1zM2 27h1v1h-1zM4 27h1v1h-1zM5 27h1v1h-1zM6 27h1v1h-1zM8 27h1v1h-1zM10 27h1v1h-1zM14 27h1v1h-1zM16 27h1v1h-1zM17 27h1v1h-1zM18 27h1v1h-1zM19 27h1v1h-1zM20 27h1v1h-1zM21 27h1v1h-1zM23 27h1v1h-1zM25 27h1v1h-1zM27 27h1v1h-1zM28 27h1v1h-1zM29 27h1v1h-1zM30 27h1v1h-1zM2 28h1v1h-1zM4 28h1v1h-1zM5 28h1v1h-1zM6 28h1v1h-1zM8 28h1v1h-1zM10 28h1v1h-1zM11 28h1v1h-1zM13 28h1v1h-1zM14 28h1v1h-1zM15 28h1v1h-1zM16 28h1v1h-1zM17 28h1v1h-1zM18 28h1v1h-1zM19 28h1v1h-1zM20 28h1v1h-1zM23 28h1v1h-1zM24 28h1v1h-1zM26 28h1v1h-1zM27 28h1v1h-1zM28 28h1v1h-1zM29 28h1v1h-1zM2 29h1v1h-1zM8 29h1v1h-1zM11 29h1v1h-1zM12 29h1v1h-1zM13 29h1v1h-1zM14 29h1v1h-1zM18 29h1v1h-1zM21 29h1v1h-1zM22 29h1v1h-1zM24 29h1v1h-1zM25 29h1v1h-1zM26 29h1v1h-1zM29 29h1v1h-1zM2 30h1v1h-1zM3 30h1v1h-1zM4 30h1v1h-1zM5 30h1v1h-1zM6 30h1v1h-1zM7 30h1v1h-1zM8 30h1v1h-1zM10 30h1v1h-1zM12 30h1v1h-1zM14 30h1v1h-1zM15 30h1v1h-1zM17 30h1v1h-1zM18 30h1v1h-1zM19 30h1v1h-1zM20 30h1v1h-1zM23 30h1v1h-1zM24 30h1v1h-1zM26 30h1v1h-1zM27 30h1v1h-1zM28 30h1v1h-1z" fill="#111"/></svg><div class="tl dim">Scan to join</div></div></div></div>
       <footer class="foot"><span class="doc">Tether</span><span class="page">03 / 07</span></footer>
     </section>
 
     <section class="slide light" aria-label="Slide 4">
       <h2 class="say">The laptop never keeps the file. <em>It passes it along.</em></h2>
       <p class="said">
-        Bytes stream from the sender's upload straight into the receiver's download. Nothing is
-        written to disk, so there's no size limit.
+        The receiver's download is held open while the sender's upload streams into it. Nothing
+        touches disk.
       </p>
-      <div class="arch vert light-arch">
-        <div class="node"><b>Sender</b><span>browser</span></div>
-        <i>↓</i>
-        <div class="node host"><b>Host</b><span>pipes bytes, stores nothing</span></div>
-        <i>↓</i>
-        <div class="node"><b>Receiver</b><span>browser</span></div>
-      </div>
+      <!-- prettier-ignore -->
+      <svg class="seq" viewBox="0 0 904 418" role="img" aria-label="Sequence: sender offers, receiver requests, host pulls from the sender and pipes the bytes to the receiver"><rect x="28" y="0" width="184" height="56" rx="12" class="hd"/><text x="120" y="37" class="ht">Sender</text><line x1="120" y1="56" x2="120" y2="418" class="ll"/><rect x="360" y="0" width="184" height="56" rx="12" class="hd host"/><text x="452" y="37" class="ht">Host</text><line x1="452" y1="56" x2="452" y2="418" class="ll"/><rect x="692" y="0" width="184" height="56" rx="12" class="hd"/><text x="784" y="37" class="ht">Receiver</text><line x1="784" y1="56" x2="784" y2="418" class="ll"/><line x1="120" y1="118" x2="436" y2="118" class="m"/><path d="M448 118 l-16 -8 v16 z" class="ah"/><text x="286" y="107" class="ml">POST /offer</text><text x="120" y="124" class="mn" text-anchor="end" dx="-14">1</text><line x1="452" y1="172" x2="768" y2="172" class="m"/><path d="M780 172 l-16 -8 v16 z" class="ah"/><text x="618" y="161" class="ml">SSE: new file</text><text x="452" y="178" class="mn" text-anchor="end" dx="-14">2</text><line x1="784" y1="226" x2="468" y2="226" class="m"/><path d="M456 226 l16 -8 v16 z" class="ah"/><text x="618" y="215" class="ml">GET /files/:id</text><text x="452" y="232" class="mn" text-anchor="end" dx="-14">3</text><line x1="452" y1="280" x2="136" y2="280" class="m"/><path d="M124 280 l16 -8 v16 z" class="ah"/><text x="286" y="269" class="ml">SSE: pull</text><text x="120" y="286" class="mn" text-anchor="end" dx="-14">4</text><line x1="120" y1="334" x2="436" y2="334" class="m s"/><path d="M448 334 l-16 -8 v16 z" class="ah s"/><text x="286" y="323" class="ml">POST /push/:id</text><text x="120" y="340" class="mn" text-anchor="end" dx="-14">5</text><line x1="452" y1="388" x2="768" y2="388" class="m s"/><path d="M780 388 l-16 -8 v16 z" class="ah s"/><text x="618" y="377" class="ml">same bytes, piped</text><text x="452" y="394" class="mn" text-anchor="end" dx="-14">6</text></svg>
+      <!-- prettier-ignore -->
+      <figure class="codecard"><figcaption>server.js · lines 432–436</figcaption><div class="cl"><b>432</b>pending.delete(transferId);</div><div class="cl"><b>433</b>clearTimeout(p.timer);</div><div class="cl"><b>434</b>p.res.writeHead(200, fileHeaders(p.offer.meta, p.inline));</div><div class="cl hi"><b>435</b>req.pipe(p.res);</div><div class="cl"><b>436</b>req.on("aborted", () =&gt; p.res.destroy());</div></figure>
       <footer class="foot"><span class="doc">Tether</span><span class="page">04 / 07</span></footer>
     </section>
 
