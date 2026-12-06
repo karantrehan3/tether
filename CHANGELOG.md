@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Removed the single-file apps and their release workflow: `npx github:karantrehan3/tether` (Node 18+ on the host) is the one way to run it
 - QR code of the direct link in the startup output, so a phone joins by scanning (`qr.js`, a minimal encoder with no dependencies)
 - Automated tests (`npm test`, Node's built-in runner, no installs) and CI on Linux, macOS and Windows
 - Contributing guide, security policy, issue and pull request templates

@@ -559,6 +559,13 @@
         box-shadow: 8px 8px 0 var(--paper);
         font: 700 34px var(--mono);
       }
+      .cta-note {
+        margin: 22px 0 0;
+        max-width: 820px;
+        font-size: 24px;
+        line-height: 1.4;
+        opacity: 0.8;
+      }
       .cta-cmd span {
         color: var(--accent);
       }
@@ -761,7 +768,7 @@
         </div>
         <div class="card">
           <strong>One command to run</strong>
-          <p>npx, or a single binary per OS for machines without Node.</p>
+          <p>npx on any machine with Node 18+. Other devices need only a browser.</p>
         </div>
       </div>
       <footer class="foot">
@@ -794,7 +801,8 @@
         <div class="row">
           <b>HTTPS on one port</b
           ><span
-            >The first byte decides: a TLS handshake goes to the app, plain HTTP gets a 307.</span
+            >Self-signed, made with Node's crypto, so no domain or CA. Trade-off: each browser warns
+            once per network. Plain HTTP on the port gets a 307.</span
           >
         </div>
         <div class="row">
@@ -987,12 +995,12 @@
           <dt>file size limit</dt>
         </div>
         <div class="stat">
-          <dd>29</dd>
+          <dd>34</dd>
           <dt>tests, CI on 3 OSes</dt>
         </div>
         <div class="stat">
-          <dd>6</dd>
-          <dt>platforms, one-file apps</dt>
+          <dd>0</dd>
+          <dt>bytes written to disk</dt>
         </div>
         <div class="stat">
           <dd>1</dd>
@@ -1012,6 +1020,10 @@
       <p class="kicker">Try it</p>
       <h2>Run it on your network. <em>Then try to break it.</em></h2>
       <div class="cta-cmd"><span>$</span> npx github:karantrehan3/tether</div>
+      <p class="cta-note">
+        Expect one certificate warning per browser per network: it's self-signed. Match the
+        fingerprint the terminal prints, then continue.
+      </p>
       <div class="links">
         <div>
           <svg

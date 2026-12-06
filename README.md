@@ -1,6 +1,6 @@
 # Tether
 
-[![CI](https://github.com/karantrehan3/tether/actions/workflows/ci.yml/badge.svg)](https://github.com/karantrehan3/tether/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/karantrehan3/tether)](https://github.com/karantrehan3/tether/releases/latest) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) ![Dependencies: 0](https://img.shields.io/badge/dependencies-0-brightgreen.svg)
+[![CI](https://github.com/karantrehan3/tether/actions/workflows/ci.yml/badge.svg)](https://github.com/karantrehan3/tether/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) ![Dependencies: 0](https://img.shields.io/badge/dependencies-0-brightgreen.svg)
 
 **AirDrop for text and files, on every OS.** Run one command on any machine, open the link it prints on every other device on the same Wi-Fi, enter the access code, and start chatting. Paste code, links and notes with Markdown, or drop in files of any type. Nothing to install on the other devices. Zero npm dependencies.
 
@@ -27,25 +27,6 @@ That's the whole install: one command on any machine with Node 18+, nothing on t
 
   (a QR code of the direct link sits to the right, for joining from a phone)
 ```
-
-No Node? One line in the terminal downloads Tether as a single app with Node built in, and starts it:
-
-```bash
-# macOS (Apple silicon; Intel Macs use macos-x64)
-curl -fsSL https://github.com/karantrehan3/tether/releases/latest/download/tether-macos-arm64.tar.gz | tar xz && ./tether-macos-arm64/tether
-
-# Linux (x64; ARM uses linux-arm64)
-curl -fsSL https://github.com/karantrehan3/tether/releases/latest/download/tether-linux-x64.tar.gz | tar xz && ./tether-linux-x64/tether
-```
-
-```powershell
-# Windows PowerShell (x64; ARM uses windows-arm64)
-curl.exe -fsSLO https://github.com/karantrehan3/tether/releases/latest/download/tether-windows-x64.zip; tar -xf tether-windows-x64.zip; .\tether-windows-x64\tether.exe
-```
-
-- Fetched from the terminal, the app skips the warnings browsers attach to unsigned downloads.
-- On Windows, allow it on **private networks** when the firewall asks, or other devices can't reach it.
-- Each release lists SHA-256 checksums in `SHA256SUMS.txt`.
 
 Or clone it:
 
@@ -149,17 +130,6 @@ index.html        GitHub Pages landing page
 - **No Wi-Fi?** Bluetooth isn't possible from a browser. Turn on a phone hotspot and run Tether on a laptop joined to it.
 - **Firewall**: on macOS, allow `node` to accept incoming connections when prompted.
 - **Tailscale**: if the host is on a tailnet, the `100.x` address it prints works from anywhere on your tailnet.
-
-## Building the apps
-
-```bash
-node scripts/build-binaries.js              # all six
-node scripts/build-binaries.js linux-x64    # or just some
-```
-
-- Runs on macOS (macOS apps need `codesign`). Output goes to `dist/`.
-- Uses [Node single executable applications](https://nodejs.org/api/single-executable-applications.html): the app is stamped into the official Node binary for each platform, downloaded from nodejs.org and checked against its SHA-256 list.
-- Pushing a `v*` tag runs the same build in GitHub Actions, starts each app on its own OS, and publishes the release.
 
 ## Contributing
 

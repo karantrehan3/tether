@@ -1307,48 +1307,6 @@
           grid-template-columns: minmax(0, 1fr);
         }
       }
-      .dl {
-        margin-top: 2.5rem;
-        padding: 1.5rem;
-        border: 2px solid var(--edge);
-        border-radius: 1rem;
-        background: var(--paper);
-        box-shadow: var(--hard-sm);
-      }
-      .dl-head h3 {
-        margin: 0 0 0.3rem;
-        font-size: 1.15rem;
-      }
-      .dl-head p,
-      .dl-note {
-        margin: 0;
-        color: var(--muted);
-      }
-      .dl-list {
-        display: grid;
-        gap: 0.7rem;
-        margin: 1.1rem 0;
-      }
-      .dl-list div {
-        display: grid;
-        grid-template-columns: 5.5rem minmax(0, 1fr) auto;
-        align-items: center;
-        gap: 0.8rem;
-      }
-      .dl-list dt {
-        font: 800 0.8rem var(--mono);
-        text-transform: uppercase;
-      }
-      .dl-list dd {
-        margin: 0;
-        padding: 0.55rem 0.8rem;
-        overflow-x: auto;
-        border: 1.5px solid var(--edge);
-        border-radius: 0.6rem;
-        background: var(--bg);
-        font-size: 0.8rem;
-        white-space: nowrap;
-      }
       .tlogo {
         display: block;
         margin: 0.4rem 0 0.2rem;
@@ -1364,15 +1322,6 @@
         background: #ff6b35;
         color: #1d1b18;
         font-weight: 700;
-      }
-      @media (max-width: 600px) {
-        .dl-list div {
-          grid-template-columns: minmax(0, 1fr) auto;
-          gap: 0.35rem;
-        }
-        .dl-list dt {
-          grid-column: 1 / -1;
-        }
       }
       .deskui {
         display: grid;
@@ -2087,8 +2036,8 @@
                   <strong>Pick a host</strong>
                   <p>
                     Any Mac, Linux or Windows machine with
-                    <a href="https://nodejs.org/">Node.js 18+</a>, or none: one line below fetches
-                    Tether with Node built in. Only the host needs it.
+                    <a href="https://nodejs.org/">Node.js 18+</a>. Only the host needs it;
+                    everything else just needs a browser.
                   </p>
                 </div>
               </li>
@@ -2152,96 +2101,6 @@ TETHER_CODE=<span class="cf">FAMILY01</span> npx github:karantrehan3/tether
 npx github:karantrehan3/tether <span class="cf">--http</span>   <span class="cc"># no calls or voice notes</span></code></pre>
             </div>
           </div>
-          <div class="dl">
-            <div class="dl-head">
-              <h3>No Node? One line gets the app.</h3>
-              <p>
-                Downloads Tether as a single app with Node built in, then starts it. Fetched from
-                the terminal, it skips the warnings browsers attach to unsigned downloads.
-              </p>
-            </div>
-            <dl class="dl-list">
-              <div>
-                <dt>macOS</dt>
-                <!-- prettier-ignore -->
-                <dd><code id="dlMac">curl -fsSL https://github.com/karantrehan3/tether/releases/latest/download/tether-macos-arm64.tar.gz | tar xz &amp;&amp; ./tether-macos-arm64/tether</code></dd>
-                <button
-                  class="copy"
-                  type="button"
-                  data-copy="dlMac"
-                  aria-label="Copy the macOS command"
-                >
-                  <svg
-                    class="ic"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                  >
-                    <rect width="14" height="14" x="8" y="8" rx="2" />
-                    <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg
-                  ><span>Copy</span>
-                </button>
-              </div>
-              <div>
-                <dt>Linux</dt>
-                <!-- prettier-ignore -->
-                <dd><code id="dlLinux">curl -fsSL https://github.com/karantrehan3/tether/releases/latest/download/tether-linux-x64.tar.gz | tar xz &amp;&amp; ./tether-linux-x64/tether</code></dd>
-                <button
-                  class="copy"
-                  type="button"
-                  data-copy="dlLinux"
-                  aria-label="Copy the Linux command"
-                >
-                  <svg
-                    class="ic"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                  >
-                    <rect width="14" height="14" x="8" y="8" rx="2" />
-                    <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg
-                  ><span>Copy</span>
-                </button>
-              </div>
-              <div>
-                <dt>Windows</dt>
-                <!-- prettier-ignore -->
-                <dd><code id="dlWin">curl.exe -fsSLO https://github.com/karantrehan3/tether/releases/latest/download/tether-windows-x64.zip; tar -xf tether-windows-x64.zip; .\tether-windows-x64\tether.exe</code></dd>
-                <button
-                  class="copy"
-                  type="button"
-                  data-copy="dlWin"
-                  aria-label="Copy the Windows command"
-                >
-                  <svg
-                    class="ic"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                  >
-                    <rect width="14" height="14" x="8" y="8" rx="2" />
-                    <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg
-                  ><span>Copy</span>
-                </button>
-              </div>
-            </dl>
-            <p class="dl-note">
-              Intel Mac, ARM Linux or ARM Windows? Swap the name for <code>macos-x64</code>,
-              <code>linux-arm64</code> or <code>windows-arm64</code>.
-            </p>
-          </div>
         </div>
       </section>
 
@@ -2287,9 +2146,8 @@ wrong code ×5 ──▶ host makes them wait a minute</pre>
             <details>
               <summary>Do I need Node.js?</summary>
               <p>
-                No. The one-line commands under Get started download Tether with Node built in. If
-                you already have Node 18+, <code>npx github:karantrehan3/tether</code> does the
-                same.
+                Only on the host: Node 18+ runs <code>npx github:karantrehan3/tether</code>. Every
+                other device needs nothing but a browser.
               </p>
             </details>
             <details>
