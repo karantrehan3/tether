@@ -37,6 +37,7 @@
     "unfurl.js",
     "cert.js",
     "banner.js",
+    "qr.js",
     "app/"
   ],
   "engines": {

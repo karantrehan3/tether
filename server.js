@@ -9,6 +9,7 @@ const crypto = require("node:crypto");
 const { unfurl, firstUrl } = require("./unfurl");
 const { createSelfSignedCert } = require("./cert");
 const banner = require("./banner");
+const qr = require("./qr");
 
 const PORT = Number(process.env.PORT) || 8787;
 const MAX_MESSAGES = 500;
@@ -703,7 +704,8 @@ const onListening = (port) => {
   const ips = lanIps();
   const urls = ips.map((ip) => scheme + "://" + ip + ":" + port);
   const direct = scheme + "://" + (ips[0] || "localhost") + ":" + port + "/?k=" + ACCESS_CODE;
-  banner.printBanner({ urls, code: ACCESS_CODE, direct, secure: Boolean(tls) });
+  const scannable = ips.length ? qr.encode(direct) : null;
+  banner.printBanner({ urls, code: ACCESS_CODE, direct, secure: Boolean(tls), qr: scannable });
   if (tls) {
     const cert = new crypto.X509Certificate(tls.cert);
     banner.printCertHelp(cert.fingerprint256, cert.issuer === cert.subject);

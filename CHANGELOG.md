@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- QR code of the direct link in the startup output, so a phone joins by scanning (`qr.js`, a minimal encoder with no dependencies)
 - Automated tests (`npm test`, Node's built-in runner, no installs) and CI on Linux, macOS and Windows
 - Contributing guide, security policy, issue and pull request templates
 - LinkedIn deck (`deck.html`, `docs/deck/tether-deck.pdf`) and a landing page focused on sending files, photos and links

@@ -24,6 +24,9 @@ That's the whole install: one command on any machine with Node 18+, nothing on t
   ➜  Open    https://192.168.1.3:8787
   ➜  Code     K7QM2XPA
   ➜  Direct  https://192.168.1.3:8787/?k=K7QM2XPA
+
+  Scan to join from a phone:
+  (a QR code of the direct link)
 ```
 
 No Node? One line in the terminal downloads Tether as a single app with Node built in, and starts it:
@@ -135,6 +138,9 @@ app/
 └── login.css
 server.js         HTTP server, auth, SSE, file relay, call signalling
 unfurl.js         link previews (safe fetching, oEmbed)
+cert.js           self-signed certificate from Node's crypto
+banner.js         startup output
+qr.js             QR code of the direct link (byte mode, level M)
 index.html        GitHub Pages landing page
 ```
 

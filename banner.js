@@ -23,6 +23,9 @@ const OK = [64, 192, 87];
 const WARN = [250, 176, 5];
 const MUTED = [138, 131, 120];
 const INK_ON_ACCENT = [29, 27, 24];
+const QR_DARK = [0, 0, 0];
+const QR_LIGHT = [255, 255, 255];
+const QR_QUIET_ZONE = 2;
 
 const out = process.stdout;
 const isTTY = Boolean(out.isTTY);
@@ -74,13 +77,33 @@ const printLogo = () => {
   });
 };
 
+// Two modules per character cell with half blocks. With colour, black on white whatever the
+// terminal theme; without it, the light modules are drawn, which suits dark terminals.
+/** @param {boolean[][]} matrix */
+const printQr = (matrix) => {
+  const size = matrix.length + QR_QUIET_ZONE * 2;
+  if (!isTTY || (out.columns || 80) < size + 4) return;
+  const isDark = (x, y) => Boolean(matrix[y - QR_QUIET_ZONE]?.[x - QR_QUIET_ZONE]);
+  const cell = (top, bottom) => (top && bottom ? "█" : top ? "▀" : bottom ? "▄" : " ");
+  line("  " + dim("Scan to join from a phone:"));
+  for (let y = 0; y < size; y += 2) {
+    let row = "";
+    for (let x = 0; x < size; x++) {
+      const top = isDark(x, y);
+      const bottom = y + 1 < size && isDark(x, y + 1);
+      row += colorOn ? cell(top, bottom) : cell(!top, y + 1 < size && !bottom);
+    }
+    line("  " + paint(row, fg(QR_DARK), bg(QR_LIGHT)));
+  }
+};
+
 const label = (text) => "  " + accent("➜") + "  " + bold(text.padEnd(8));
 const indent = " ".repeat(13);
 
 /**
- * @param {{ urls: string[], code: string, direct: string, secure: boolean }} info
+ * @param {{ urls: string[], code: string, direct: string, secure: boolean, qr?: boolean[][] | null }} info
  */
-const printBanner = ({ urls, code, direct, secure }) => {
+const printBanner = ({ urls, code, direct, secure, qr }) => {
   printLogo();
   line();
   line("  " + dim("The group chat that lives on your Wi-Fi."));
@@ -94,6 +117,10 @@ const printBanner = ({ urls, code, direct, secure }) => {
   line(label("Code") + paint(" " + code + " ", "1", fg(INK_ON_ACCENT), bg(ACCENT)));
   line(label("Direct") + direct);
   line();
+  if (qr) {
+    printQr(qr);
+    line();
+  }
   line("  " + dim("Files stream straight from the sender's browser; nothing is stored here."));
 };
 
