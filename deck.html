@@ -698,6 +698,67 @@
         font-size: 21px;
         line-height: 1.35;
       }
+      .shield.costs {
+        flex: 1;
+        grid-auto-rows: 1fr;
+        gap: 28px;
+        margin: 64px 0 40px;
+      }
+      .shield.costs .row {
+        grid-template-columns: 1fr;
+        align-content: center;
+        gap: 14px;
+        padding: 30px 40px;
+      }
+      .shield.costs .row b {
+        font-size: 46px;
+      }
+      .shield.costs .row span {
+        font-size: 34px;
+      }
+      .feats.names strong {
+        font-size: 32px;
+      }
+      .feats.compact.names {
+        align-content: space-evenly;
+        height: 100%;
+      }
+      .feats.compact.names li {
+        grid-template-columns: 56px 1fr;
+        align-items: center;
+        gap: 20px;
+      }
+      .feats.compact.names svg {
+        width: 56px;
+        height: 56px;
+        padding: 12px;
+      }
+      .stats.four dd {
+        font-size: 150px;
+      }
+      .stats.four dt {
+        font-size: 30px;
+      }
+      .struck span {
+        font-size: 26px;
+      }
+      .grid .card p {
+        font-size: 32px;
+      }
+      .grid .card strong {
+        font-size: 40px;
+      }
+      .cta-note {
+        font-size: 26px;
+      }
+      .cover-h1 {
+        font-size: 120px;
+      }
+      .detour.bottom {
+        margin-top: auto;
+        gap: 26px;
+        font-size: 40px;
+      }
     </style>
   </head>
   <body>
@@ -716,12 +777,8 @@
    ██║   ██╔══╝     ██║   ██╔══██║██╔══╝  ██╔══██╗
    ██║   ███████╗   ██║   ██║  ██║███████╗██║  ██║
    ╚═╝   ╚══════╝   ╚═╝   ╚═╝  ╚═╝╚══════╝╚═╝  ╚═╝</pre>
-      <h1>Moving a file one metre <em>shouldn’t need the internet.</em></h1>
-      <p class="lede">
-        My phone and laptop were on the same Wi‑Fi, yet the quickest way between them was a round
-        trip through someone else’s server. So I built the direct path.
-      </p>
-      <div class="detour" aria-label="Before and after">
+      <h1 class="cover-h1">Same Wi‑Fi. <em>Why the detour?</em></h1>
+      <div class="detour bottom" aria-label="Before and after">
         <div class="route old">
           <span>Phone</span><i>→</i><span>a server abroad</span><i>→</i><span>Laptop</span>
         </div>
@@ -736,81 +793,54 @@
 
     <section class="slide light" aria-label="Slide 2">
       <p class="kicker">The problem</p>
-      <h2>Same network. <em>Every option routed around it.</em></h2>
+      <h2>Every option <em>left the network.</em></h2>
       <div class="struck">
-        <div><b>Messaging it to yourself</b><span>round trip abroad, recompressed</span></div>
-        <div><b>Emailing it to yourself</b><span>attachment caps</span></div>
-        <div><b>AirDrop</b><span>Apple to Apple only</span></div>
-        <div><b>A cable</b><span>wrong connector</span></div>
-        <div><b>Cloud drive</b><span>upload, then download it again</span></div>
+        <div><b>Messaging yourself</b><span>recompressed</span></div>
+        <div><b>Email</b><span>size caps</span></div>
+        <div><b>AirDrop</b><span>Apple only</span></div>
+        <div><b>Cloud drive</b><span>up, then down</span></div>
+        <div><b>A cable</b><span>wrong port</span></div>
       </div>
-      <p class="punch">The shortest path was the LAN. <em>Nothing used it.</em></p>
+      <p class="punch">The LAN was <em>right there.</em></p>
       <footer class="foot">
-        <span class="next">The constraints I set →</span><span class="page">02 / 07</span>
+        <span class="next">The rules →</span><span class="page">02 / 07</span>
       </footer>
     </section>
 
     <section class="slide" aria-label="Slide 3">
       <p class="kicker">Constraints</p>
-      <h2>Nothing to install on the client. <em>No dependencies on the host.</em></h2>
+      <h2>Four rules. <em>No exceptions.</em></h2>
       <div class="grid">
         <div class="card">
           <strong>Browser-only clients</strong>
-          <p>Any phone or laptop joins with a link. No app, no extension.</p>
+          <p>No app to install.</p>
         </div>
         <div class="card">
           <strong>No accounts, no cloud</strong>
-          <p>A fresh access code per run. Traffic stays on the local network.</p>
+          <p>Stays on the LAN.</p>
         </div>
         <div class="card">
           <strong>No size limit</strong>
-          <p>So the host can never buffer or store a file.</p>
+          <p>Nothing is stored.</p>
         </div>
         <div class="card">
-          <strong>One command to run</strong>
-          <p>npx on any machine with Node 18+. Other devices need only a browser.</p>
+          <strong>Zero dependencies</strong>
+          <p>Node built-ins only.</p>
         </div>
       </div>
       <footer class="foot">
-        <span class="next">How those shaped the design →</span><span class="page">03 / 07</span>
+        <span class="next">What they cost →</span><span class="page">03 / 07</span>
       </footer>
     </section>
 
     <section class="slide light" aria-label="Slide 4">
-      <p class="kicker">Design decisions</p>
-      <h2>Small surface. <em>Deliberate trade-offs.</em></h2>
-      <div class="shield tight">
+      <p class="kicker">Trade-offs</p>
+      <h2>Every choice <em>has a cost.</em></h2>
+      <div class="shield costs">
+        <div class="row"><b>Stream, never store</b><span>The sender’s tab stays open.</span></div>
+        <div class="row"><b>Self-signed HTTPS</b><span>One browser warning per network.</span></div>
         <div class="row">
-          <b>Stream, don’t store</b
-          ><span
-            >Files pipe sender → host → receiver on request. Nothing hits disk and there’s no size
-            cap. Trade-off: the sender’s tab stays open.</span
-          >
-        </div>
-        <div class="row">
-          <b>SSE, not WebSockets</b
-          ><span>Server push plus plain POSTs. No upgrade handling, works anywhere HTTP does.</span>
-        </div>
-        <div class="row">
-          <b>Node built-ins only</b
-          ><span
-            >HTTP, TLS and crypto from the standard library. The self-signed cert is 95 lines of
-            DER, no openssl.</span
-          >
-        </div>
-        <div class="row">
-          <b>HTTPS on one port</b
-          ><span
-            >Self-signed, made with Node's crypto, so no domain or CA. Trade-off: each browser warns
-            once per network. Plain HTTP on the port gets a 307.</span
-          >
-        </div>
-        <div class="row">
-          <b>Threat model: the LAN</b
-          ><span
-            >Access code, rate limits, Origin checks, DNS-rebinding guard, SSRF-safe link
-            previews.</span
-          >
+          <b>Host relays the bytes</b><span>An extra hop when a third machine hosts.</span>
         </div>
       </div>
       <footer class="foot">
@@ -820,7 +850,7 @@
 
     <section class="slide light" aria-label="Slide 5">
       <p class="kicker">Scope</p>
-      <h2>Only features that <em>earn their place.</em></h2>
+      <h2>Only what <em>earns its place.</em></h2>
       <div class="product">
         <div class="phone">
           <img
@@ -830,7 +860,7 @@
             height="880"
           />
         </div>
-        <ul class="feats compact">
+        <ul class="feats compact names">
           <li>
             <svg
               viewBox="0 0 24 24"
@@ -845,8 +875,7 @@
               <path d="M14 2v4a2 2 0 0 0 2 2h4" />
             </svg>
             <div>
-              <strong>Files of any size</strong
-              ><span>Attach, drop or paste. Streamed, never uploaded.</span>
+              <strong>Files of any size</strong>
             </div>
           </li>
           <li>
@@ -864,7 +893,7 @@
               <path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21" />
             </svg>
             <div>
-              <strong>Photos and videos</strong><span>Original quality, full-screen viewer.</span>
+              <strong>Photos and videos</strong>
             </div>
           </li>
           <li>
@@ -881,8 +910,7 @@
               <path d="m8 6-6 6 6 6" />
             </svg>
             <div>
-              <strong>Code and Markdown</strong
-              ><span>Highlighted blocks with copy. Escape-first renderer.</span>
+              <strong>Code and Markdown</strong>
             </div>
           </li>
           <li>
@@ -899,8 +927,7 @@
               <path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" />
             </svg>
             <div>
-              <strong>Link previews</strong
-              ><span>oEmbed and Open Graph, fetched behind an SSRF guard.</span>
+              <strong>Link previews</strong>
             </div>
           </li>
           <li>
@@ -917,7 +944,7 @@
               <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
               <path d="M12 19v3" />
             </svg>
-            <div><strong>Voice notes</strong><span>Record, review, send.</span></div>
+            <div><strong>Voice notes</strong></div>
           </li>
           <li>
             <svg
@@ -932,7 +959,7 @@
               <path d="M12 20h9" />
               <path d="M16.4 3.6a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4Z" />
             </svg>
-            <div><strong>Edit and delete</strong><span>For yourself or for everyone.</span></div>
+            <div><strong>Edit and delete</strong></div>
           </li>
           <li>
             <svg
@@ -949,8 +976,7 @@
               />
             </svg>
             <div>
-              <strong>Calls, if you need one</strong
-              ><span>WebRTC peer to peer on the LAN. No STUN, no TURN.</span>
+              <strong>Calls on the LAN</strong>
             </div>
           </li>
           <li>
@@ -967,8 +993,7 @@
               <path d="M20 21a8 8 0 0 0-16 0" />
             </svg>
             <div>
-              <strong>No accounts</strong
-              ><span>Scan the QR or enter the code, then pick a name.</span>
+              <strong>No accounts</strong>
             </div>
           </li>
         </ul>
@@ -980,37 +1005,25 @@
 
     <section class="slide" aria-label="Slide 6">
       <p class="kicker">Outcome</p>
-      <h2>Built for one phone and one laptop. <em>Holds a room of 64.</em></h2>
-      <dl class="stats">
+      <h2>Small <em>by design.</em></h2>
+      <dl class="stats four">
         <div class="stat">
           <dd>0</dd>
-          <dt>npm dependencies</dt>
-        </div>
-        <div class="stat">
-          <dd>~48 KB</dd>
-          <dt>whole app, gzipped</dt>
-        </div>
-        <div class="stat">
-          <dd>None</dd>
-          <dt>file size limit</dt>
-        </div>
-        <div class="stat">
-          <dd>34</dd>
-          <dt>tests, CI on 3 OSes</dt>
+          <dt>dependencies</dt>
         </div>
         <div class="stat">
           <dd>0</dd>
-          <dt>bytes written to disk</dt>
+          <dt>bytes stored</dt>
+        </div>
+        <div class="stat">
+          <dd>64</dd>
+          <dt>devices per room</dt>
         </div>
         <div class="stat">
           <dd>1</dd>
-          <dt>command to start</dt>
+          <dt>command</dt>
         </div>
       </dl>
-      <p class="stack">
-        <b>Node built-ins</b> on the host · <b>SSE</b> for messages · <b>streamed HTTP</b> for files
-        · <b>WebRTC</b> for calls · <b>plain HTML, CSS and JS</b> in the browser
-      </p>
       <footer class="foot">
         <span class="next">Try it →</span><span class="page">06 / 07</span>
       </footer>
@@ -1018,12 +1031,9 @@
 
     <section class="slide hot" aria-label="Slide 7">
       <p class="kicker">Try it</p>
-      <h2>Run it on your network. <em>Then try to break it.</em></h2>
+      <h2>Run it. <em>Break it.</em></h2>
       <div class="cta-cmd"><span>$</span> npx github:karantrehan3/tether</div>
-      <p class="cta-note">
-        Expect one certificate warning per browser per network: it's self-signed. Match the
-        fingerprint the terminal prints, then continue.
-      </p>
+      <p class="cta-note">Self-signed, so expect one browser warning per network.</p>
       <div class="links">
         <div>
           <svg
@@ -1066,7 +1076,7 @@
    ██║   ██╔══╝     ██║   ██╔══██║██╔══╝  ██╔══██╗
    ██║   ███████╗   ██║   ██║  ██║███████╗██║  ██║
    ╚═╝   ╚══════╝   ╚═╝   ╚═╝  ╚═╝╚══════╝╚═╝  ╚═╝</pre>
-      <p class="ask">Issues and PRs welcome, especially on the security model.</p>
+      <p class="ask">Issues and PRs welcome.</p>
       <footer class="foot">
         <span class="next"><span class="mark">T</span>TETHER · open source, MIT</span
         ><span class="page">07 / 07</span>
