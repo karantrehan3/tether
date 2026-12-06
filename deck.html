@@ -941,17 +941,123 @@
         padding: 0 0 0 1.1em;
         font: 400 32px/1.55 var(--sans);
       }
+
+      /* story layout */
+      .arch.vert {
+        margin: auto 0;
+        grid-template-columns: 1fr;
+        justify-items: stretch;
+        gap: 14px;
+        padding: 0 120px;
+      }
+      .arch.vert .node {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        padding: 30px 36px;
+        text-align: left;
+      }
+      .arch.vert .node b {
+        font-size: 40px;
+      }
+      .arch.vert .node span {
+        margin: 0;
+        font-size: 26px;
+      }
+      .arch.vert i {
+        justify-self: center;
+        font-size: 44px;
+        line-height: 1;
+      }
+      h2.say {
+        font-size: 70px;
+        line-height: 1.05;
+      }
+      .logo + h2.say {
+        margin-top: 64px;
+      }
+      .said {
+        margin: 30px 0 0;
+        max-width: 860px;
+        font: 400 32px/1.4 var(--sans);
+        opacity: 0.78;
+      }
+      .slide.light .said {
+        opacity: 0.85;
+      }
+      .arch.steps3,
+      .arch.light-arch {
+        margin-top: auto;
+        margin-bottom: 40px;
+      }
+      .arch.steps3 .node span {
+        font-size: 20px;
+      }
+      .slide.light .arch .node {
+        border-color: var(--ink);
+        background: var(--paper);
+      }
+      .slide.light .arch .node.host {
+        border-color: var(--accent-deep);
+        box-shadow: 6px 6px 0 var(--ink);
+      }
+      .reqs div:first-child {
+        border-top: 3px solid var(--ink);
+      }
+      .facts.costs2 {
+        margin-top: 72px;
+        gap: 46px;
+      }
+      .facts.costs2 div {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+      .facts.costs2 dt {
+        font-size: 36px;
+      }
+      .facts.costs2 dd {
+        font-size: 31px;
+      }
+      .plain {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        display: grid;
+        align-content: center;
+        gap: 30px;
+        font: 800 32px var(--mono);
+      }
+      .plain li::before {
+        content: "→ ";
+        color: var(--accent-deep);
+      }
+      .plain li.lock {
+        margin-top: 18px;
+        font: 400 26px/1.4 var(--sans);
+      }
+      .plain li.lock::before {
+        content: "";
+      }
+      .slide.hot h2.say em {
+        color: var(--cream);
+      }
+      .slide.hot .cta-cmd {
+        margin-top: 72px;
+      }
+      .slide.hot .ask {
+        margin-top: auto;
+        margin-bottom: 40px;
+      }
     </style>
   </head>
   <body>
     <nav class="bar" aria-label="Deck">
-      <span>Tether: design notes</span>
+      <span>Tether</span>
       <a class="primary" href="docs/deck/tether-deck.pdf" download>Download PDF</a>
       <a href="./">Landing page</a>
     </nav>
 
     <section class="slide" aria-label="Slide 1">
-      <p class="kicker">Open source · MIT</p>
       <pre class="logo" aria-label="TETHER">
 ████████╗███████╗████████╗██╗  ██╗███████╗██████╗ 
 ╚══██╔══╝██╔════╝╚══██╔══╝██║  ██║██╔════╝██╔══██╗
@@ -959,210 +1065,116 @@
    ██║   ██╔══╝     ██║   ██╔══██║██╔══╝  ██╔══██╗
    ██║   ███████╗   ██║   ██║  ██║███████╗██║  ██║
    ╚═╝   ╚══════╝   ╚═╝   ╚═╝  ╚═╝╚══════╝╚═╝  ╚═╝</pre>
-      <h1 class="t1">File transfer over the local network.</h1>
-      <p class="sub">Browser clients. No install, no accounts, no npm dependencies.</p>
-      <div class="arch">
-        <div class="node"><b>Sender</b><span>browser</span></div>
-        <i>→</i>
-        <div class="node host"><b>Host</b><span>Node 18+</span></div>
-        <i>→</i>
-        <div class="node"><b>Receiver</b><span>browser</span></div>
+      <h2 class="say">
+        I wanted to send a file from my phone to my laptop. <em>Same Wi‑Fi, same desk.</em>
+      </h2>
+      <p class="said">It still went out to the internet and came back.</p>
+      <div class="detour bottom" aria-label="Before and after">
+        <div class="route old">
+          <span>Phone</span><i>→</i><span>someone's server</span><i>→</i><span>Laptop</span>
+        </div>
+        <div class="route new">
+          <span>Phone</span><i>→</i><span>Laptop</span><b>what I wanted</b>
+        </div>
       </div>
-      <p class="arch-note">Streamed through the host. Never written to disk.</p>
-      <footer class="foot">
-        <span class="doc">TETHER · design notes</span><span class="page">01 / 07</span>
-      </footer>
+      <footer class="foot"><span class="doc">Tether</span><span class="page">01 / 07</span></footer>
     </section>
 
     <section class="slide light" aria-label="Slide 2">
-      <p class="kicker">Design notes</p>
-      <h2>Requirements</h2>
+      <h2 class="say">So I set one rule: <em>the file never leaves the network.</em></h2>
+      <p class="said">And three more that followed from it.</p>
       <dl class="reqs">
         <div>
-          <dt>Clients</dt>
-          <dd>Any browser. Nothing installed.</dd>
+          <dt>No app</dt>
+          <dd>The phone joins from its browser.</dd>
         </div>
         <div>
-          <dt>Host</dt>
-          <dd>Node 18+, standard library only.</dd>
+          <dt>No account</dt>
+          <dd>A fresh access code each run.</dd>
         </div>
         <div>
-          <dt>Files</dt>
-          <dd>No size limit. Never stored on the host.</dd>
-        </div>
-        <div>
-          <dt>Network</dt>
-          <dd>Local only. Access-controlled.</dd>
+          <dt>No storage</dt>
+          <dd>So no file size limit, either.</dd>
         </div>
       </dl>
-      <footer class="foot">
-        <span class="doc">TETHER · design notes</span><span class="page">02 / 07</span>
-      </footer>
+      <footer class="foot"><span class="doc">Tether</span><span class="page">02 / 07</span></footer>
     </section>
 
     <section class="slide" aria-label="Slide 3">
-      <p class="kicker">Design notes</p>
-      <h2>Architecture</h2>
-      <table class="tbl steps dark">
-        <thead>
-          <tr>
-            <th>#</th>
-            <th>Request</th>
-            <th>Host does</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>1</td>
-            <td>sender <code>POST /offer</code></td>
-            <td>Announces the file to everyone over SSE.</td>
-          </tr>
-          <tr>
-            <td>2</td>
-            <td>receiver <code>GET /files/:id</code></td>
-            <td>Asks the sender for it with an SSE <code>pull</code>.</td>
-          </tr>
-          <tr>
-            <td>3</td>
-            <td>sender <code>POST /push/:id</code></td>
-            <td>Pipes the upload straight into the download.</td>
-          </tr>
-        </tbody>
-      </table>
-      <dl class="facts">
-        <div>
-          <dt>Messages</dt>
-          <dd>In memory. Gone when the host stops.</dd>
-        </div>
-        <div>
-          <dt>Files</dt>
-          <dd>Piped request to response. Never written to disk.</dd>
-        </div>
-        <div>
-          <dt>Calls</dt>
-          <dd>WebRTC between devices. The host relays signalling only.</dd>
-        </div>
-      </dl>
-      <footer class="foot">
-        <span class="doc">TETHER · design notes</span><span class="page">03 / 07</span>
-      </footer>
+      <h2 class="say">The phone already has a browser. <em>That's the client.</em></h2>
+      <p class="said">The laptop runs one command. Everything else just opens a link.</p>
+      <div class="arch vert">
+        <div class="node host"><b>Laptop</b><span>one command</span></div>
+        <i>↓</i>
+        <div class="node"><b>Prints</b><span>link + QR code</span></div>
+        <i>↓</i>
+        <div class="node"><b>Phone</b><span>scans, joins</span></div>
+      </div>
+      <footer class="foot"><span class="doc">Tether</span><span class="page">03 / 07</span></footer>
     </section>
 
     <section class="slide light" aria-label="Slide 4">
-      <p class="kicker">Design notes</p>
-      <h2>Decisions</h2>
-      <table class="tbl three">
-        <thead>
-          <tr>
-            <th>Decision</th>
-            <th>Why</th>
-            <th>Cost</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>Relay through the host</td>
-            <td>No NAT traversal. One code path for every browser.</td>
-            <td>Extra hop. Sender's tab must stay open.</td>
-          </tr>
-          <tr>
-            <td>SSE + POST, not WebSockets</td>
-            <td>Plain HTTP. No upgrade handling.</td>
-            <td>Two channels per client.</td>
-          </tr>
-          <tr>
-            <td>Self-signed TLS, one port</td>
-            <td>Mic and camera need a secure context. No domain.</td>
-            <td>One browser warning per network.</td>
-          </tr>
-          <tr>
-            <td>Standard library only</td>
-            <td>No supply-chain surface.</td>
-            <td>Hand-rolled certificate and QR encoder.</td>
-          </tr>
-        </tbody>
-      </table>
-      <footer class="foot">
-        <span class="doc">TETHER · design notes</span><span class="page">04 / 07</span>
-      </footer>
+      <h2 class="say">The laptop never keeps the file. <em>It passes it along.</em></h2>
+      <p class="said">
+        Bytes stream from the sender's upload straight into the receiver's download. Nothing is
+        written to disk, so there's no size limit.
+      </p>
+      <div class="arch vert light-arch">
+        <div class="node"><b>Sender</b><span>browser</span></div>
+        <i>↓</i>
+        <div class="node host"><b>Host</b><span>pipes bytes, stores nothing</span></div>
+        <i>↓</i>
+        <div class="node"><b>Receiver</b><span>browser</span></div>
+      </div>
+      <footer class="foot"><span class="doc">Tether</span><span class="page">04 / 07</span></footer>
     </section>
 
     <section class="slide" aria-label="Slide 5">
-      <p class="kicker">Design notes</p>
-      <h2>Security model</h2>
-      <table class="tbl two dark">
-        <thead>
-          <tr>
-            <th>Threat</th>
-            <th>Mitigation</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>Others on the network</td>
-            <td>Random 8-character code per run. 256-bit HttpOnly, SameSite=Strict session.</td>
-          </tr>
-          <tr>
-            <td>Guessing the code</td>
-            <td>5 attempts per minute per IP. Constant-time compare.</td>
-          </tr>
-          <tr>
-            <td>XSS</td>
-            <td>
-              Escape-first Markdown. Same-origin CSP. Files sandboxed; non-images forced to
-              download.
-            </td>
-          </tr>
-          <tr>
-            <td>CSRF, DNS rebinding</td>
-            <td>Sec-Fetch-Site / Origin check on POST. Host allowlist.</td>
-          </tr>
-          <tr>
-            <td>SSRF via link previews</td>
-            <td>Public addresses only. Ports 80/443, 3 redirects, 4 s timeout, size caps.</td>
-          </tr>
-        </tbody>
-      </table>
-      <footer class="foot">
-        <span class="doc">TETHER · design notes</span><span class="page">05 / 07</span>
-      </footer>
+      <h2 class="say">Every shortcut had a price. <em>These are the ones I paid.</em></h2>
+      <dl class="facts costs2">
+        <div>
+          <dt>Sender stays online</dt>
+          <dd>Nothing is stored, so the sending tab has to stay open until the transfer ends.</dd>
+        </div>
+        <div>
+          <dt>One certificate warning</dt>
+          <dd>
+            Mic and camera need HTTPS, and there's no domain, so the certificate is self-signed.
+          </dd>
+        </div>
+        <div>
+          <dt>Zero dependencies</dt>
+          <dd>Node's standard library only, so I wrote the certificate and the QR code myself.</dd>
+        </div>
+      </dl>
+      <footer class="foot"><span class="doc">Tether</span><span class="page">05 / 07</span></footer>
     </section>
 
     <section class="slide light" aria-label="Slide 6">
-      <p class="kicker">Design notes</p>
-      <h2>Status</h2>
-      <dl class="nums">
-        <div>
-          <dd>0</dd>
-          <dt>npm dependencies</dt>
+      <h2 class="say">Then it grew, <em>but only where it earned it.</em></h2>
+      <div class="product">
+        <div class="phone">
+          <img
+            src="docs/deck/app-phone.png"
+            alt="Tether on a phone: a code, a photo, a PDF and a command"
+            width="430"
+            height="880"
+          />
         </div>
-        <div>
-          <dd>~48 KB</dd>
-          <dt>gzipped, server and client</dt>
-        </div>
-        <div>
-          <dd>64</dd>
-          <dt>clients per room</dt>
-        </div>
-        <div>
-          <dd>34</dd>
-          <dt>tests · 3 OSes · Node 18, 22</dt>
-        </div>
-      </dl>
-      <h3 class="limits-h">Known limits</h3>
-      <ul class="limits">
-        <li>The sender must stay online until a transfer finishes.</li>
-        <li>Self-signed certificate: one warning per browser, per network.</li>
-        <li>Every byte relays through the host.</li>
-      </ul>
-      <footer class="foot">
-        <span class="doc">TETHER · design notes</span><span class="page">06 / 07</span>
-      </footer>
+        <ul class="plain">
+          <li>Photos and videos</li>
+          <li>Code and Markdown</li>
+          <li>Link previews</li>
+          <li>Voice notes</li>
+          <li>Calls on the LAN</li>
+          <li class="lock">Locked down: access code, rate limits, no cross-site requests</li>
+        </ul>
+      </div>
+      <footer class="foot"><span class="doc">Tether</span><span class="page">06 / 07</span></footer>
     </section>
 
     <section class="slide hot" aria-label="Slide 7">
-      <p class="kicker">Open source · MIT</p>
-      <h2>Source</h2>
+      <h2 class="say">One command. <em>Zero dependencies.</em> Up to 64 devices.</h2>
       <div class="cta-cmd"><span>$</span> npx github:karantrehan3/tether</div>
       <div class="links">
         <div>
@@ -1199,17 +1211,8 @@
           >karantrehan3.github.io/tether
         </div>
       </div>
-      <pre class="logo sign" aria-hidden="true">
-████████╗███████╗████████╗██╗  ██╗███████╗██████╗ 
-╚══██╔══╝██╔════╝╚══██╔══╝██║  ██║██╔════╝██╔══██╗
-   ██║   █████╗     ██║   ███████║█████╗  ██████╔╝
-   ██║   ██╔══╝     ██║   ██╔══██║██╔══╝  ██╔══██╗
-   ██║   ███████╗   ██║   ██║  ██║███████╗██║  ██║
-   ╚═╝   ╚══════╝   ╚═╝   ╚═╝  ╚═╝╚══════╝╚═╝  ╚═╝</pre>
-      <p class="ask">Review welcome, especially the relay design and the security model.</p>
-      <footer class="foot">
-        <span class="doc">TETHER · design notes</span><span class="page">07 / 07</span>
-      </footer>
+      <p class="ask">Open source, MIT. Feedback welcome, especially on the security model.</p>
+      <footer class="foot"><span class="doc">Tether</span><span class="page">07 / 07</span></footer>
     </section>
 
     <script>
