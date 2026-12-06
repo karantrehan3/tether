@@ -693,6 +693,22 @@
         margin-top: 4px;
         font-size: 19px;
       }
+      .shield.tight {
+        gap: 20px;
+        margin: 48px 0 40px;
+      }
+      .shield.tight .row {
+        grid-template-columns: 250px 1fr;
+        gap: 24px;
+        padding: 18px 26px;
+      }
+      .shield.tight .row b {
+        font-size: 24px;
+      }
+      .shield.tight .row span {
+        font-size: 21px;
+        line-height: 1.35;
+      }
     </style>
   </head>
   <body>
@@ -703,7 +719,7 @@
     </nav>
 
     <section class="slide" aria-label="Slide 1">
-      <p class="kicker">A small build story</p>
+      <p class="kicker">Side project · open source</p>
       <pre class="logo" aria-label="TETHER">
 ████████╗███████╗████████╗██╗  ██╗███████╗██████╗ 
 ╚══██╔══╝██╔════╝╚══██╔══╝██║  ██║██╔════╝██╔══██╗
@@ -711,16 +727,18 @@
    ██║   ██╔══╝     ██║   ██╔══██║██╔══╝  ██╔══██╗
    ██║   ███████╗   ██║   ██║  ██║███████╗██║  ██║
    ╚═╝   ╚══════╝   ╚═╝   ╚═╝  ╚═╝╚══════╝╚═╝  ╚═╝</pre>
-      <h1>I just wanted one file <em>on my laptop.</em></h1>
+      <h1>Moving a file one metre <em>shouldn’t need the internet.</em></h1>
       <p class="lede">
-        It was on my phone. The laptop was a metre away. Getting it across took far longer than it
-        should have, so I built a small app to do just that.
+        My phone and laptop were on the same Wi‑Fi, yet the quickest way between them was a round
+        trip through someone else’s server. So I built the direct path.
       </p>
       <div class="detour" aria-label="Before and after">
         <div class="route old">
-          <span>Phone</span><i>→</i><span>email to self</span><i>→</i><span>Laptop</span>
+          <span>Phone</span><i>→</i><span>a server abroad</span><i>→</i><span>Laptop</span>
         </div>
-        <div class="route new"><span>Phone</span><i>→</i><span>Laptop</span><b>with Tether</b></div>
+        <div class="route new">
+          <span>Phone</span><i>→</i><span>Laptop</span><b>over the LAN</b>
+        </div>
       </div>
       <div class="swipe">
         Swipe
@@ -738,166 +756,96 @@
         </svg>
       </div>
       <footer class="foot">
-        <span class="next">Here’s how it went →</span><span class="page">01 / 09</span>
+        <span class="next">The problem →</span><span class="page">01 / 07</span>
       </footer>
     </section>
 
     <section class="slide light" aria-label="Slide 2">
-      <p class="kicker">The moment</p>
-      <h2>The laptop was a metre away. <em>The file went around the world.</em></h2>
+      <p class="kicker">The problem</p>
+      <h2>Same network. <em>Every option routed around it.</em></h2>
       <div class="struck">
-        <div><b>WhatsApp it to yourself</b><span>a server abroad</span></div>
-        <div><b>Email it to yourself</b><span>an inbox you didn't need</span></div>
-        <div><b>AirDrop it</b><span>Apple to Apple only</span></div>
-        <div><b>Find a cable</b><span>wrong connector, again</span></div>
-        <div><b>Upload, then download</b><span>size limits, slow Wi-Fi</span></div>
+        <div><b>Messaging it to yourself</b><span>round trip abroad, recompressed</span></div>
+        <div><b>Emailing it to yourself</b><span>attachment caps</span></div>
+        <div><b>AirDrop</b><span>Apple to Apple only</span></div>
+        <div><b>A cable</b><span>wrong connector</span></div>
+        <div><b>Cloud drive</b><span>upload, then download it again</span></div>
       </div>
-      <p class="punch">Both were on the same Wi&#8209;Fi. <em>That should have been enough.</em></p>
+      <p class="punch">The shortest path was the LAN. <em>Nothing used it.</em></p>
       <footer class="foot">
-        <span class="next">So I set myself one small job →</span><span class="page">02 / 09</span>
+        <span class="next">The constraints I set →</span><span class="page">02 / 07</span>
       </footer>
     </section>
 
     <section class="slide" aria-label="Slide 3">
-      <p class="kicker">The goal</p>
-      <h2>Get it across the room. <em>Nothing more.</em></h2>
+      <p class="kicker">Constraints</p>
+      <h2>Nothing to install on the client. <em>No dependencies on the host.</em></h2>
       <div class="grid">
         <div class="card">
-          <strong>No accounts</strong>
-          <p>No sign-up, no phone numbers, no contacts to add.</p>
+          <strong>Browser-only clients</strong>
+          <p>Any phone or laptop joins with a link. No app, no extension.</p>
         </div>
         <div class="card">
-          <strong>Nothing to install</strong>
-          <p>The phone just opens a link in the browser it already has.</p>
+          <strong>No accounts, no cloud</strong>
+          <p>A fresh access code per run. Traffic stays on the local network.</p>
         </div>
         <div class="card">
-          <strong>Any phone, any laptop</strong>
-          <p>iPhone to Windows, Android to Mac. Not Apple to Apple only.</p>
+          <strong>No size limit</strong>
+          <p>So the host can never buffer or store a file.</p>
         </div>
         <div class="card">
-          <strong>Stays on the Wi-Fi</strong>
-          <p>No cloud in the middle, and no size limit on the file.</p>
+          <strong>One command to run</strong>
+          <p>npx, or a single binary per OS for machines without Node.</p>
         </div>
       </div>
       <footer class="foot">
-        <span class="next">So I built the smallest thing that did it →</span
-        ><span class="page">03 / 09</span>
+        <span class="next">How those shaped the design →</span><span class="page">03 / 07</span>
       </footer>
     </section>
 
-    <section class="slide" aria-label="Slide 4">
-      <p class="kicker">The first version</p>
-      <h2>A quick app. <em>One command, one link.</em></h2>
-      <div class="flow">
-        <div class="step">
-          <span class="num">1</span>
-          <div>
-            <strong>Run it on any laptop</strong>
-            <p><code>npx github:karantrehan3/tether</code></p>
-          </div>
-        </div>
-        <div class="step">
-          <span class="num">2</span>
-          <div>
-            <strong>It prints a link and a code</strong>
-            <p>Or a direct link that skips typing the code.</p>
-          </div>
-        </div>
-        <div class="step">
-          <span class="num">3</span>
-          <div>
-            <strong>Open it on the phone</strong>
-            <p>In the browser it already has. Nothing to install.</p>
-          </div>
-        </div>
-      </div>
-      <div class="note">
-        <span class="pin"></span>
-        <p class="note-k">In the terminal</p>
-        <p class="note-url">https://192.168.1.3:8787</p>
-        <p class="note-code">Code <b>K7QM2XPA</b></p>
-      </div>
-      <div class="devices">
-        <div class="dev">
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
+    <section class="slide light" aria-label="Slide 4">
+      <p class="kicker">Design decisions</p>
+      <h2>Small surface. <em>Deliberate trade-offs.</em></h2>
+      <div class="shield tight">
+        <div class="row">
+          <b>Stream, don’t store</b
+          ><span
+            >Files pipe sender → host → receiver on request. Nothing hits disk and there’s no size
+            cap. Trade-off: the sender’s tab stays open.</span
           >
-            <rect width="14" height="20" x="5" y="2" rx="2" />
-            <path d="M12 18h.01" /></svg
-          >iPhone
         </div>
-        <div class="dev">
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <rect width="14" height="20" x="5" y="2" rx="2" />
-            <path d="M12 18h.01" /></svg
-          >Android
+        <div class="row">
+          <b>SSE, not WebSockets</b
+          ><span>Server push plus plain POSTs. No upgrade handling, works anywhere HTTP does.</span>
         </div>
-        <div class="dev">
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
+        <div class="row">
+          <b>Node built-ins only</b
+          ><span
+            >HTTP, TLS and crypto from the standard library. The self-signed cert is 95 lines of
+            DER, no openssl.</span
           >
-            <rect width="18" height="12" x="3" y="4" rx="2" />
-            <path d="M2 20h20" /></svg
-          >Mac
         </div>
-        <div class="dev">
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
+        <div class="row">
+          <b>HTTPS on one port</b
+          ><span
+            >The first byte decides: a TLS handshake goes to the app, plain HTTP gets a 307.</span
           >
-            <rect width="18" height="12" x="3" y="4" rx="2" />
-            <path d="M2 20h20" /></svg
-          >Windows
         </div>
-        <div class="dev">
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
+        <div class="row">
+          <b>Threat model: the LAN</b
+          ><span
+            >Access code, rate limits, Origin checks, DNS-rebinding guard, SSRF-safe link
+            previews.</span
           >
-            <rect width="18" height="12" x="3" y="4" rx="2" />
-            <path d="M2 20h20" /></svg
-          >Linux
         </div>
       </div>
       <footer class="foot">
-        <span class="next">Once it worked, a few things clearly belonged →</span
-        ><span class="page">04 / 09</span>
+        <span class="next">What it does →</span><span class="page">04 / 07</span>
       </footer>
     </section>
 
     <section class="slide light" aria-label="Slide 5">
-      <p class="kicker">What came next</p>
-      <h2>Then I added <em>only what fit.</em></h2>
+      <p class="kicker">Scope</p>
+      <h2>Only features that <em>earn their place.</em></h2>
       <div class="product">
         <div class="phone">
           <img
@@ -923,7 +871,7 @@
             </svg>
             <div>
               <strong>Files of any size</strong
-              ><span>Attach, drag in or paste. Streamed from the sender, never uploaded.</span>
+              ><span>Attach, drop or paste. Streamed, never uploaded.</span>
             </div>
           </li>
           <li>
@@ -941,8 +889,7 @@
               <path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21" />
             </svg>
             <div>
-              <strong>Photos and videos</strong
-              ><span>Full quality, full screen, swipe through every one.</span>
+              <strong>Photos and videos</strong><span>Original quality, full-screen viewer.</span>
             </div>
           </li>
           <li>
@@ -960,7 +907,7 @@
             </svg>
             <div>
               <strong>Code and Markdown</strong
-              ><span>Coloured code blocks with a copy button, so nothing gets mangled.</span>
+              ><span>Highlighted blocks with copy. Escape-first renderer.</span>
             </div>
           </li>
           <li>
@@ -978,7 +925,7 @@
             </svg>
             <div>
               <strong>Link previews</strong
-              ><span>YouTube, Spotify, X and any page with a preview.</span>
+              ><span>oEmbed and Open Graph, fetched behind an SSRF guard.</span>
             </div>
           </li>
           <li>
@@ -995,7 +942,7 @@
               <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
               <path d="M12 19v3" />
             </svg>
-            <div><strong>Voice notes</strong><span>Record, listen back, then send.</span></div>
+            <div><strong>Voice notes</strong><span>Record, review, send.</span></div>
           </li>
           <li>
             <svg
@@ -1010,10 +957,7 @@
               <path d="M12 20h9" />
               <path d="M16.4 3.6a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4Z" />
             </svg>
-            <div>
-              <strong>Edit and delete</strong
-              ><span>Fix a typo, or delete for yourself or everyone.</span>
-            </div>
+            <div><strong>Edit and delete</strong><span>For yourself or for everyone.</span></div>
           </li>
           <li>
             <svg
@@ -1031,7 +975,7 @@
             </svg>
             <div>
               <strong>Calls, if you need one</strong
-              ><span>Voice or video, device to device on the Wi-Fi.</span>
+              ><span>WebRTC peer to peer on the LAN. No STUN, no TURN.</span>
             </div>
           </li>
           <li>
@@ -1047,84 +991,18 @@
               <circle cx="12" cy="8" r="4" />
               <path d="M20 21a8 8 0 0 0-16 0" />
             </svg>
-            <div><strong>No accounts</strong><span>Pick a name and you're in.</span></div>
+            <div><strong>No accounts</strong><span>Pick a name, enter the code.</span></div>
           </li>
         </ul>
       </div>
       <footer class="foot">
-        <span class="next">And one rule held for all of it →</span><span class="page">05 / 09</span>
+        <span class="next">Where it ended up →</span><span class="page">05 / 07</span>
       </footer>
     </section>
 
-    <section class="slide light" aria-label="Slide 6">
-      <p class="kicker">One rule</p>
-      <h2>Nothing <em>leaves the room.</em></h2>
-      <div class="shield">
-        <div class="row">
-          <b>Files are never stored</b
-          ><span
-            >They stream from the sender's browser to whoever opens them. 0 bytes on the host.</span
-          >
-        </div>
-        <div class="row">
-          <b>No internet needed</b
-          ><span>Messages, photos and files go device to device on the local network.</span>
-        </div>
-        <div class="row">
-          <b>Encrypted on the Wi-Fi</b
-          ><span>HTTPS by default, with a certificate Tether makes for you.</span>
-        </div>
-        <div class="row">
-          <b>Locked with a code</b
-          ><span>A fresh access code each run. 5 tries a minute, then it waits.</span>
-        </div>
-        <div class="row">
-          <b>Gone when you stop it</b
-          ><span>Messages live in memory. Close Tether and nothing is left behind.</span>
-        </div>
-      </div>
-      <footer class="foot">
-        <span class="next">Here’s where it ended up →</span><span class="page">06 / 09</span>
-      </footer>
-    </section>
-
-    <section class="slide" aria-label="Slide 7">
-      <p class="kicker">Where it landed</p>
-      <h2>Built for me. <em>Works for a whole room.</em></h2>
-      <div class="grid">
-        <div class="card">
-          <strong>Phone to laptop</strong>
-          <p>A photo, an OTP or a link, without texting yourself.</p>
-        </div>
-        <div class="card">
-          <strong>Everyone in the room</strong>
-          <p>Put the link and code on the wall. No numbers swapped.</p>
-        </div>
-        <div class="card">
-          <strong>Workshops and meetings</strong>
-          <p>Slides, code and links to the whole room at once.</p>
-        </div>
-        <div class="card">
-          <strong>Files too big for chat</strong>
-          <p>Videos and builds go device to device, any size.</p>
-        </div>
-        <div class="card">
-          <strong>Across every OS</strong>
-          <p>iPhone to Windows, Android to Mac. The pairs AirDrop skips.</p>
-        </div>
-        <div class="card">
-          <strong>Wi-Fi with no internet</strong>
-          <p>On a hotspot or offline network, everything still works.</p>
-        </div>
-      </div>
-      <footer class="foot">
-        <span class="next">And it stayed small →</span><span class="page">07 / 09</span>
-      </footer>
-    </section>
-
-    <section class="slide" aria-label="Slide 8">
-      <p class="kicker">Still tiny</p>
-      <h2>Still small. <em>Still one command.</em></h2>
+    <section class="slide" aria-label="Slide 6">
+      <p class="kicker">Outcome</p>
+      <h2>Built for one phone and one laptop. <em>Holds a room of 64.</em></h2>
       <dl class="stats">
         <div class="stat">
           <dd>0</dd>
@@ -1139,8 +1017,8 @@
           <dt>file size limit</dt>
         </div>
         <div class="stat">
-          <dd>64</dd>
-          <dt>devices per room</dt>
+          <dd>29</dd>
+          <dt>tests, CI on 3 OSes</dt>
         </div>
         <div class="stat">
           <dd>6</dd>
@@ -1152,17 +1030,17 @@
         </div>
       </dl>
       <p class="stack">
-        <b>Node built-ins</b> for the server · <b>Server-Sent Events</b> for chat ·
-        <b>streamed uploads</b> for files · <b>plain HTML, CSS and JS</b> in the browser
+        <b>Node built-ins</b> on the host · <b>SSE</b> for messages · <b>streamed HTTP</b> for files
+        · <b>WebRTC</b> for calls · <b>plain HTML, CSS and JS</b> in the browser
       </p>
       <footer class="foot">
-        <span class="next">Try it on your Wi‑Fi →</span><span class="page">08 / 09</span>
+        <span class="next">Try it →</span><span class="page">06 / 07</span>
       </footer>
     </section>
 
-    <section class="slide hot" aria-label="Slide 9">
+    <section class="slide hot" aria-label="Slide 7">
       <p class="kicker">Try it</p>
-      <h2>Next time it’s a metre away, <em>skip the detour.</em></h2>
+      <h2>Run it on your network. <em>Then try to break it.</em></h2>
       <div class="cta-cmd"><span>$</span> npx github:karantrehan3/tether</div>
       <div class="links">
         <div>
@@ -1206,10 +1084,10 @@
    ██║   ██╔══╝     ██║   ██╔══██║██╔══╝  ██╔══██╗
    ██║   ███████╗   ██║   ██║  ██║███████╗██║  ██║
    ╚═╝   ╚══════╝   ╚═╝   ╚═╝  ╚═╝╚══════╝╚═╝  ╚═╝</pre>
-      <p class="ask">Tell me where you’d use it, or where it breaks.</p>
+      <p class="ask">Issues and PRs welcome, especially on the security model.</p>
       <footer class="foot">
         <span class="next"><span class="mark">T</span>TETHER · open source, MIT</span
-        ><span class="page">09 / 09</span>
+        ><span class="page">07 / 07</span>
       </footer>
     </section>
 
