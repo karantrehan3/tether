@@ -1,0 +1,15 @@
+name: Idea
+description: Suggest something Tether should do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: moment
+    attributes:
+      label: The moment
+      description: What were you trying to get from one device to another, and what got in the way?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help

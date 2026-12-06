@@ -1,13 +1,36 @@
 {
   "name": "tether",
   "version": "1.2.0",
-  "description": "Zero-dependency, single-file text chat for every device on your Wi-Fi. One command, one URL, nothing to install on the other side.",
+  "description": "Send links, notes, photos and files of any size between every device on your Wi-Fi. One command, one link, nothing to install on the other devices. Zero dependencies.",
+  "homepage": "https://karantrehan3.github.io/tether/",
+  "bugs": {
+    "url": "https://github.com/karantrehan3/tether/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/karantrehan3/tether.git"
+  },
+  "license": "MIT",
+  "author": "karantrehan3",
+  "keywords": [
+    "lan",
+    "wifi",
+    "file-sharing",
+    "file-transfer",
+    "airdrop-alternative",
+    "local-network",
+    "offline",
+    "chat",
+    "self-hosted",
+    "zero-dependency"
+  ],
   "bin": {
     "tether": "server.js"
   },
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node --test"
   },
   "files": [
     "server.js",
@@ -18,18 +41,5 @@
   ],
   "engines": {
     "node": ">=18"
-  },
-  "keywords": [
-    "lan",
-    "chat",
-    "local-network",
-    "clipboard",
-    "sse",
-    "zero-dependency"
-  ],
-  "license": "MIT",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/karantrehan3/tether.git"
   }
 }

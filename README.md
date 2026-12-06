@@ -1,5 +1,7 @@
 # Tether
 
+[![CI](https://github.com/karantrehan3/tether/actions/workflows/ci.yml/badge.svg)](https://github.com/karantrehan3/tether/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/karantrehan3/tether)](https://github.com/karantrehan3/tether/releases/latest) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) ![Dependencies: 0](https://img.shields.io/badge/dependencies-0-brightgreen.svg)
+
 **AirDrop for text and files, on every OS.** Run one command on any machine, open the link it prints on every other device on the same Wi-Fi, enter the access code, and start chatting. Paste code, links and notes with Markdown, or drop in files of any type. Nothing to install on the other devices. Zero npm dependencies.
 
 **Landing page:** https://karantrehan3.github.io/tether/
@@ -153,6 +155,13 @@ node scripts/build-binaries.js linux-x64    # or just some
 - Runs on macOS (macOS apps need `codesign`). Output goes to `dist/`.
 - Uses [Node single executable applications](https://nodejs.org/api/single-executable-applications.html): the app is stamped into the official Node binary for each platform, downloaded from nodejs.org and checked against its SHA-256 list.
 - Pushing a `v*` tag runs the same build in GitHub Actions, starts each app on its own OS, and publishes the release.
+
+## Contributing
+
+- Ideas and bug reports are welcome in [issues](https://github.com/karantrehan3/tether/issues). Security problems go through [SECURITY.md](SECURITY.md) instead.
+- `npm test` runs the test suite with Node's built-in runner, nothing to install. CI runs it on Linux, macOS and Windows with Node 18 and 22.
+- Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. The short version: no npm dependencies, and nothing leaves the room.
+- Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
