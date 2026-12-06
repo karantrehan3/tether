@@ -77,24 +77,26 @@ const printLogo = () => {
   });
 };
 
-// Two modules per character cell, stacked vertically. Cells whose halves match are drawn as
-// background colour only; mixed cells use an upper half block with the top module as foreground
-// and the bottom as background. Glyph gaps from line height or letter spacing then only fall on
-// module edges, never through solid areas. Without colour, block glyphs mark the light modules.
+// Each module is two character cells of background colour, never block glyphs. A cell
+// background fills the whole cell; glyphs leave gaps from line height and letter spacing, which
+// break scanning (half-height rendering failed for that reason). Without colour, full blocks mark
+// the light modules, which suits dark terminals.
 /** @param {boolean[][]} matrix @returns {string[]} */
 const qrRows = (matrix) => {
   const size = matrix.length + QR_QUIET_ZONE * 2;
   const isDark = (x, y) => Boolean(matrix[y - QR_QUIET_ZONE]?.[x - QR_QUIET_ZONE]);
-  const colour = (dark) => (dark ? QR_DARK : QR_LIGHT);
   const rows = [];
-  for (let y = 0; y < size; y += 2) {
+  for (let y = 0; y < size; y++) {
     let row = "";
-    for (let x = 0; x < size; x++) {
-      const top = isDark(x, y);
-      const bottom = y + 1 < size ? isDark(x, y + 1) : false;
-      if (!colorOn) row += !top && !bottom ? "█" : !top ? "▀" : !bottom ? "▄" : " ";
-      else if (top === bottom) row += paint(" ", bg(colour(top)));
-      else row += paint("▀", fg(colour(top)), bg(colour(bottom)));
+    for (let x = 0; x < size;) {
+      const dark = isDark(x, y);
+      let run = 0;
+      while (x < size && isDark(x, y) === dark) {
+        run++;
+        x++;
+      }
+      const cells = (colorOn || dark ? " " : "█").repeat(run * 2);
+      row += colorOn ? paint(cells, bg(dark ? QR_DARK : QR_LIGHT)) : cells;
     }
     rows.push(row);
   }
@@ -102,7 +104,7 @@ const qrRows = (matrix) => {
 };
 
 const visibleWidth = (text) => [...text.replace(/\x1b\[[0-9;]*m/g, "")].length;
-const COLUMN_GAP = 6;
+const COLUMN_GAP = 4;
 
 /** Prints two columns side by side when the terminal is wide enough, else one under the other */
 const printColumns = (left, right) => {
@@ -143,7 +145,7 @@ const printBanner = ({ urls, code, direct, secure, qr }) => {
     label("Code") + paint(" " + code + " ", "1", fg(INK_ON_ACCENT), bg(ACCENT)),
     label("Direct") + direct,
   ];
-  const showQr = qr && isTTY && (out.columns || 80) >= qr.length + QR_QUIET_ZONE * 2 + 2;
+  const showQr = qr && isTTY && (out.columns || 80) >= (qr.length + QR_QUIET_ZONE * 2) * 2 + 2;
   const right = showQr ? [dim("Scan to join from a phone"), ...qrRows(qr)] : [];
   printColumns(left, right);
   line();
