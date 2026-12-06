@@ -77,28 +77,48 @@ const printLogo = () => {
   });
 };
 
-// One module per two character cells, drawn as background colour rather than block glyphs:
-// a cell background fills the whole cell, while glyphs leave gaps from line height and letter
-// spacing that break scanning. Without colour, full blocks mark the light modules (dark themes).
-/** @param {boolean[][]} matrix */
-const printQr = (matrix) => {
+// Two modules per character cell, stacked vertically. Cells whose halves match are drawn as
+// background colour only; mixed cells use an upper half block with the top module as foreground
+// and the bottom as background. Glyph gaps from line height or letter spacing then only fall on
+// module edges, never through solid areas. Without colour, block glyphs mark the light modules.
+/** @param {boolean[][]} matrix @returns {string[]} */
+const qrRows = (matrix) => {
   const size = matrix.length + QR_QUIET_ZONE * 2;
-  if (!isTTY || (out.columns || 80) < size * 2 + 2) return;
   const isDark = (x, y) => Boolean(matrix[y - QR_QUIET_ZONE]?.[x - QR_QUIET_ZONE]);
-  line("  " + dim("Scan to join from a phone:"));
-  for (let y = 0; y < size; y++) {
+  const colour = (dark) => (dark ? QR_DARK : QR_LIGHT);
+  const rows = [];
+  for (let y = 0; y < size; y += 2) {
     let row = "";
-    for (let x = 0; x < size;) {
-      const dark = isDark(x, y);
-      let run = 0;
-      while (x < size && isDark(x, y) === dark) {
-        run++;
-        x++;
-      }
-      const cells = (colorOn || dark ? " " : "█").repeat(run * 2);
-      row += colorOn ? paint(cells, bg(dark ? QR_DARK : QR_LIGHT)) : cells;
+    for (let x = 0; x < size; x++) {
+      const top = isDark(x, y);
+      const bottom = y + 1 < size ? isDark(x, y + 1) : false;
+      if (!colorOn) row += !top && !bottom ? "█" : !top ? "▀" : !bottom ? "▄" : " ";
+      else if (top === bottom) row += paint(" ", bg(colour(top)));
+      else row += paint("▀", fg(colour(top)), bg(colour(bottom)));
     }
-    line("  " + row);
+    rows.push(row);
+  }
+  return rows;
+};
+
+const visibleWidth = (text) => [...text.replace(/\x1b\[[0-9;]*m/g, "")].length;
+const COLUMN_GAP = 6;
+
+/** Prints two columns side by side when the terminal is wide enough, else one under the other */
+const printColumns = (left, right) => {
+  const leftWidth = Math.max(...left.map(visibleWidth));
+  const rightWidth = Math.max(0, ...right.map(visibleWidth));
+  if (!right.length) return left.forEach((l) => line(l));
+  if ((out.columns || 80) < leftWidth + COLUMN_GAP + rightWidth) {
+    left.forEach((l) => line(l));
+    line();
+    return right.forEach((r) => line("  " + r));
+  }
+  const height = Math.max(left.length, right.length);
+  for (let i = 0; i < height; i++) {
+    const l = left[i] || "";
+    const pad = " ".repeat(leftWidth - visibleWidth(l) + COLUMN_GAP);
+    line((l + pad + (right[i] || "")).trimEnd());
   }
 };
 
@@ -114,18 +134,19 @@ const printBanner = ({ urls, code, direct, secure, qr }) => {
   line("  " + dim("The group chat that lives on your Wi-Fi."));
   line();
   const status = secure ? "Running over HTTPS" : "Running over plain HTTP";
-  line("  " + paint("●", fg(secure ? OK : WARN)) + " " + status);
-  line();
   const [first = direct, ...rest] = urls;
-  line(label("Open") + accent(first));
-  rest.forEach((u) => line(indent + u));
-  line(label("Code") + paint(" " + code + " ", "1", fg(INK_ON_ACCENT), bg(ACCENT)));
-  line(label("Direct") + direct);
+  const left = [
+    "  " + paint("●", fg(secure ? OK : WARN)) + " " + status,
+    "",
+    label("Open") + accent(first),
+    ...rest.map((u) => indent + u),
+    label("Code") + paint(" " + code + " ", "1", fg(INK_ON_ACCENT), bg(ACCENT)),
+    label("Direct") + direct,
+  ];
+  const showQr = qr && isTTY && (out.columns || 80) >= qr.length + QR_QUIET_ZONE * 2 + 2;
+  const right = showQr ? [dim("Scan to join from a phone"), ...qrRows(qr)] : [];
+  printColumns(left, right);
   line();
-  if (qr) {
-    printQr(qr);
-    line();
-  }
   line("  " + dim("Files stream straight from the sender's browser; nothing is stored here."));
 };
 

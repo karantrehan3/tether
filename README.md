@@ -25,8 +25,7 @@ That's the whole install: one command on any machine with Node 18+, nothing on t
   ➜  Code     K7QM2XPA
   ➜  Direct  https://192.168.1.3:8787/?k=K7QM2XPA
 
-  Scan to join from a phone:
-  (a QR code of the direct link)
+  (a QR code of the direct link sits to the right, for joining from a phone)
 ```
 
 No Node? One line in the terminal downloads Tether as a single app with Node built in, and starts it:
