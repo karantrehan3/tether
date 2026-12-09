@@ -18,21 +18,26 @@ jobs:
         os: [ubuntu-latest, macos-latest, windows-latest]
         node: [18, 22]
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: ${{ matrix.node }}
       - run: npm test
-        if: matrix.node != 22
-      # Node 22 also measures coverage and fails the build if it drops
+        if: matrix.node != 22 || matrix.os != 'ubuntu-latest'
+      # One job also measures coverage and fails the build if it drops. Linux only: Windows
+      # can't stop the spawned server gently, so its coverage would be lost.
       - run: node --test --experimental-test-coverage --test-coverage-lines=90 --test-coverage-branches=80 --test-coverage-functions=90
-        if: matrix.node == 22
+        if: matrix.node == 22 && matrix.os == 'ubuntu-latest'
 
   format:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
-      - run: npx --yes prettier@3 --check . --ignore-path .gitignore
+      - run: npx --yes prettier@3.10.2 --check . --ignore-path .gitignore
