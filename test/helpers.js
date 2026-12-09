@@ -3,6 +3,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const net = require("node:net");
+const http = require("node:http");
 
 const ROOT = path.join(__dirname, "..");
 
@@ -56,4 +57,57 @@ const startServer = async ({ args = ["--http"], env = {} } = {}) => {
   return { port, base: "http://127.0.0.1:" + port, stop, output: () => output };
 };
 
-module.exports = { startServer, ROOT };
+// Signs in with the access code and returns the session cookie
+const login = async (base, code) => {
+  const res = await fetch(base + "/?k=" + code, { redirect: "manual" });
+  return (res.headers.get("set-cookie") || "").split(";")[0];
+};
+
+// A minimal EventSource: collects events and lets a test wait for one
+const openEvents = (base, cookie) =>
+  new Promise((resolve, reject) => {
+    const events = [];
+    const waiters = [];
+    const req = http.get(base + "/events", { headers: { Cookie: cookie } }, (res) => {
+      let buf = "";
+      res.setEncoding("utf8");
+      res.on("data", (chunk) => {
+        buf += chunk;
+        let end;
+        while ((end = buf.indexOf("\n\n")) >= 0) {
+          const block = buf.slice(0, end);
+          buf = buf.slice(end + 2);
+          const name = (block.match(/^event: (.*)$/m) || [])[1] || "message";
+          const data = (block.match(/^data: (.*)$/m) || [])[1];
+          if (data === undefined) continue;
+          const event = { name, data: JSON.parse(data) };
+          events.push(event);
+          waiters.slice().forEach((w) => w(event));
+        }
+      });
+      const next = (name, match = () => true, ms = 5000) =>
+        new Promise((done, fail) => {
+          // Each event is handed out once, so a second wait gets the next matching event
+          const found = events.find((e) => !e.used && e.name === name && match(e.data));
+          if (found) {
+            found.used = true;
+            return done(found.data);
+          }
+          const timer = setTimeout(() => fail(new Error("no " + name + " event")), ms);
+          const waiter = (e) => {
+            if (e.used || e.name !== name || !match(e.data)) return;
+            e.used = true;
+            clearTimeout(timer);
+            waiters.splice(waiters.indexOf(waiter), 1);
+            done(e.data);
+          };
+          waiters.push(waiter);
+        });
+      next("hello").then(({ clientId }) =>
+        resolve({ clientId, events, next, status: res.statusCode, close: () => req.destroy() })
+      );
+    });
+    req.on("error", reject);
+  });
+
+module.exports = { startServer, login, openEvents, ROOT };

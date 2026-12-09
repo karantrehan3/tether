@@ -734,3 +734,5 @@ const listen = (port, triesLeft) => {
   listener.listen(port, "0.0.0.0");
 };
 listen(PORT, MAX_PORT_TRIES);
+// Exit cleanly on SIGTERM so coverage data (and anything else on exit) is written
+process.on("SIGTERM", () => process.exit(0));
