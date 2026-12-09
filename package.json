@@ -1,5 +1,5 @@
 {
-  "name": "tether",
+  "name": "tether-lan",
   "version": "1.2.0",
   "description": "Send links, notes, photos and files of any size between every device on your Wi-Fi. One command, one link, nothing to install on the other devices. Zero dependencies.",
   "homepage": "https://karantrehan3.github.io/tether/",

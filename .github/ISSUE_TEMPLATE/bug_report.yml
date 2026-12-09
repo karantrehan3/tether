@@ -14,7 +14,7 @@ body:
     attributes:
       label: Host machine
       description: OS and how you started Tether (npx or clone)
-      placeholder: macOS 15, npx github:karantrehan3/tether
+      placeholder: macOS 15, npx tether-lan
     validations:
       required: true
   - type: input

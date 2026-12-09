@@ -9,7 +9,7 @@
 ![Tether with Markdown messages, a shared file and a colour per person](docs/screenshot.png)
 
 ```bash
-npx github:karantrehan3/tether
+npx tether-lan
 ```
 
 That's the whole install: one command on any machine with Node 18+, nothing on the other devices. It prints a link and an access code; open the link on your phone or other laptop on the same Wi-Fi.
@@ -76,7 +76,7 @@ Tether runs over HTTPS by default with a self-signed certificate, so traffic on 
 - One certificate per network, kept across runs: each browser warns **once per network**, including after you switch Wi-Fi and come back.
 - The startup output shows the certificate fingerprint and how to get past the warning in Chrome, Safari and Firefox.
 - If `~/.tether/` can't be written, Tether falls back to plain HTTP: chat and files work, calls and voice notes don't.
-- Have a certificate the devices already trust (for example from [mkcert](https://github.com/FiloSottile/mkcert))? `TETHER_CERT=cert.pem TETHER_KEY=key.pem npx github:karantrehan3/tether`
+- Have a certificate the devices already trust (for example from [mkcert](https://github.com/FiloSottile/mkcert))? `TETHER_CERT=cert.pem TETHER_KEY=key.pem npx tether-lan`
 - Typed the address without `https://`? The same port answers plain HTTP with a redirect to the HTTPS link, so it still opens.
 - `--http` turns HTTPS off.
 
