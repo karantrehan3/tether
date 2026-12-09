@@ -1,6 +1,6 @@
 # Tether
 
-[![CI](https://github.com/karantrehan3/tether/actions/workflows/ci.yml/badge.svg)](https://github.com/karantrehan3/tether/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) ![Dependencies: 0](https://img.shields.io/badge/dependencies-0-brightgreen.svg)
+[![npm](https://img.shields.io/npm/v/tether-lan.svg)](https://www.npmjs.com/package/tether-lan) [![CI](https://github.com/karantrehan3/tether/actions/workflows/ci.yml/badge.svg)](https://github.com/karantrehan3/tether/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) ![Dependencies: 0](https://img.shields.io/badge/dependencies-0-brightgreen.svg)
 
 **AirDrop for text and files, on every OS.** Run one command on any machine, open the link it prints on every other device on the same Wi-Fi, enter the access code, and start chatting. Paste code, links and notes with Markdown, or drop in files of any type. Nothing to install on the other devices. Zero npm dependencies.
 
