@@ -85,7 +85,9 @@ test("a terminal too narrow for two columns stacks the QR code under the links",
   const caption = lines.findIndex((l) => l.trim() === "Scan to join from a phone");
   const direct = lines.findIndex((l) => l.includes("Direct"));
   assert.ok(caption > direct);
-  assert.ok(text.includes(ESC + "[48;5;")); // 256-colour fallback without COLORTERM
+  // 256-colour fallback without COLORTERM; Windows terminals always get true colour
+  const background = process.platform === "win32" ? "[48;2;" : "[48;5;";
+  assert.ok(text.includes(ESC + background));
 });
 
 test("a terminal too narrow for the QR code leaves it out", () => {

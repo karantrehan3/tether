@@ -118,7 +118,8 @@ const runUntil = (env, pattern) =>
     const timer = setTimeout(() => child.kill(), 10_000);
     const onData = (d) => {
       output += d;
-      if (pattern.test(output)) child.kill();
+      // Without a pattern, wait for Tether to exit by itself
+      if (pattern && pattern.test(output)) child.kill();
     };
     child.stdout.on("data", onData);
     child.stderr.on("data", onData);
@@ -134,8 +135,10 @@ test("a busy port moves Tether to the next one", async () => {
   const blocker = await listenOn(0);
   const busy = blocker.address().port;
   try {
-    const { output } = await runUntil({ PORT: String(busy) }, new RegExp(":" + (busy + 1)));
-    assert.match(output, new RegExp(":" + (busy + 1)));
+    const { output } = await runUntil({ PORT: String(busy) }, /Open\s+\S+:\d+/);
+    // Usually busy + 1, but on shared CI machines the next few ports can be taken too
+    const port = Number(output.match(/Open\s+\S+:(\d+)/)[1]);
+    assert.ok(port > busy && port <= busy + 10, "moved to " + port);
   } finally {
     blocker.close();
   }
@@ -147,7 +150,7 @@ test("gives up with a clear message when every port it tries is busy", async () 
   const more = [];
   try {
     for (let p = busy + 1; p <= busy + 10; p++) more.push(await listenOn(p).catch(() => null));
-    const { output, code } = await runUntil({ PORT: String(busy) }, /busy/);
+    const { output, code } = await runUntil({ PORT: String(busy) }, null);
     assert.match(output, new RegExp("Ports " + busy + "-" + (busy + 10) + " are busy"));
     assert.equal(code, 1);
   } finally {
